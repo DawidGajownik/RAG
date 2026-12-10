@@ -1,74 +1,74 @@
 """Core application entry point."""
-import os
+import json
 from pathlib import Path
+from typing import TypedDict
+from uuid import uuid4
+
+from Index import Chunk, ChunkManager, JsonUtils, LLM, Token
+from Index.tokenizer import Tokenizer
+import fire
+from tqdm import tqdm
+
+
+def index(max_chunk_size: int = 2000) -> None:
+    overlap = max(int(max_chunk_size / 4), 1)
+    chunks = ChunkManager.files_to_chunks(max_chunk_size, overlap, "data/raw")
+    tokens = Tokenizer.count_each_token([c.content for c in chunks])
+    ChunkManager.set_tokens(tokens, chunks)
+    processed_dir = Path("data/processed")
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    JsonUtils.save_dict_to_json(tokens, str(processed_dir / "tokens.json"))
+    JsonUtils.save_dict_to_json(chunks, str(processed_dir / "chunks.json"))
+
+
+def search(query: str, k: int = 5) -> None:
+    print("search")
+
+
+def llm() -> None:
+    print("llm")
+    model = LLM(Token.from_json(), Chunk.from_json())
+    while 1:
+        model.get_prompt()
+        matched_chunks = model.find_matches()
+        big_prompt = model.build_prompt(matched_chunks)
+        print(model.answer(big_prompt))
+
+
+def answer(query: str, k: int = 5) -> None:
+    print(answer)
+
+
+def search_dataset(
+    dataset_path: str,
+    k: int,
+    save_directory: str,
+) -> None:
+    print("search_dataset")
+
+
+def answer_dataset(
+    student_search_results_path: str,
+    save_directory: str,
+) -> None:
+    print("answer_dataset")
+
+
+def evaluate(
+    student_search_results_path: str,
+    dataset_path: str,
+) -> None:
+    print("evaluate")
 
 
 def main() -> None:
     """Run the application."""
-    corpus_dir = Path("vllm-0.10.1")
-
-    skip_directories = {
-        ".git",
-        ".venv",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        "build",
-        "dist",
-        "node_modules",
-        "site-packages",
-        ".cache",
-    }
-
-    skip_extensions = {
-        ".pyc", ".pyo", ".so", ".o", ".a", ".dll", ".dylib", ".pyd",
-        ".bin", ".pt", ".pth", ".safetensors", ".onnx", ".engine",
-        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
-        ".mp3", ".wav", ".ogg", ".mp4", ".mov", ".avi",
-        ".zip", ".tar", ".gz", ".bz2", ".xz", ".7z", ".rar",
-        ".pdf",
-    }
-
-    files: list[Path] = []
-    for current_dir, directories, filenames in os.walk(corpus_dir):
-        directories[:] = [
-            directory
-            for directory in directories
-            if directory.lower() not in skip_directories
-        ]
-        files.extend(
-            Path(current_dir) / filename
-            for filename in filenames
-            if Path(filename).suffix.lower() not in skip_extensions
-        )
-
-    print(f"Znaleziono {len(files)} plików")
-    for path in files:
-        with path.open("r", encoding="utf-8", newline="") as file:
-            try:
-                content = file.read()
-            except UnicodeDecodeError:
-                print("Exception")
-            print(content)
-
-    # model_name = "Qwen/Qwen3-0.6B"
-    # tokenizer = cast(
-    #     Qwen2TokenizerFast,
-    #     AutoTokenizer.from_pretrained(model_name),
-    # )
-    # llm = cast(
-    #     Qwen3ForCausalLM,
-    #     AutoModelForCausalLM.from_pretrained(model_name, device_map="auto"),
-    # )
-    # prompt = input("Napisz coś, a ja odpowiem: ")+"\n"
-    # inputs = tokenizer(prompt, return_tensors="pt").to(llm.device)
-    #
-    # outputs = llm.generate(
-    #     **inputs,
-    #     max_new_tokens=100,
-    # )
-    #
-    # prompt_length = inputs["input_ids"].shape[1]
-    # new_tokens = outputs[0][prompt_length:]
-    # answer = tokenizer.decode(new_tokens, skip_special_tokens=True)
-    # print(answer)
+    fire.Fire({
+        "index": index,
+        "search": search,
+        "llm": llm,
+        "answer": answer,
+        "search_dataset": search_dataset,
+        "answer_dataset": answer_dataset,
+        "evaluate": evaluate,
+    })

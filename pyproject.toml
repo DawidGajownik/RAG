@@ -1,0 +1,38 @@
+[project]
+name = "rag-against-the-machine"
+version = "0.1.0"
+description = "Retrieval-Augmented Generation for codebases"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "accelerate>=1.10,<2",
+    "fire>=0.7,<0.8",
+    "pydantic>=2.11,<3",
+    "scikit-learn>=1.7,<2",
+    "torch>=2.8,<3",
+    "tqdm>=4.67,<5",
+    "transformers>=4.56,<5",
+]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3,<8",
+    "mypy>=1.17,<2",
+    "pytest>=8.4,<9",
+]
+
+[tool.uv]
+package = true
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+exclude = ["(^|/)(\\.venv|vllm-[^/]+|build|dist)/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -8,9 +8,16 @@ dist/
 .ruff_cache/
 .mypy_cache/
 data/processed/
+data/output/
 
 *
 !.gitignore
+!Makefile
+!pyproject.toml
+!uv.lock
+!README.md
+!setup.cfg
+!en.subject.pdf
 !src/
 !src/**
 src/**/__pycache__/
