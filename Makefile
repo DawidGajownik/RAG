@@ -1,4 +1,4 @@
-.PHONY: install index run debug clean lint lint-strict test
+.PHONY: install index run debug clean lint lint-strict
 
 UV ?= uv
 MAX_CHUNK_SIZE ?= 2000
@@ -24,10 +24,3 @@ clean:
 lint:
 	$(UV) run flake8 .
 	$(UV) run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
-
-lint-strict:
-	$(UV) run flake8 .
-	$(UV) run mypy . --strict
-
-test:
-	$(UV) run pytest

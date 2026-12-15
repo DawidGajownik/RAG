@@ -1,12 +1,15 @@
+from pathlib import Path
 from typing import Any, List
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from transformers.tokenization_utils_base import BatchEncoding, PreTrainedTokenizerBase
+from tqdm import tqdm
 
 from Index import Chunk
 from Index.token import Token
 from Index.tokenizer import Tokenizer
+from models.minimal_source import MinimalSource
 
 
 class LLM:
@@ -28,7 +31,7 @@ class LLM:
         if self.model is None:
             self.model = AutoModelForCausalLM.from_pretrained(
                 self.MODEL_NAME,
-                torch_dtype="auto",
+                dtype="auto",
                 device_map="auto",
             )
             self.model.eval()
@@ -51,6 +54,37 @@ class LLM:
             )
             for index, chunk in enumerate(chunks, start=1)
         ]
+        context = "\n\n".join(excerpts) or "(No relevant excerpts were found.)"
+        return (
+            f"QUESTION:\n{self.prompt.strip()}\n\n"
+            f"RETRIEVED CONTEXT:\n{context}"
+        )
+
+    def build_prompt_2(self, sources: List[MinimalSource]) -> str:
+        excerpts = []
+        file_contents: dict[str, str] = {}
+
+        for index, source in enumerate(sources, start=1):
+            if source.file_path not in file_contents:
+                with Path(source.file_path).open(
+                    "r", encoding="utf-8", newline=""
+                ) as source_file:
+                    file_contents[source.file_path] = source_file.read()
+
+            content = file_contents[source.file_path]
+            start = source.first_character_index
+            end = source.last_character_index
+            if start < 0 or end < start or end > len(content):
+                raise ValueError(
+                    f"Invalid source range for {source.file_path}: {start}-{end}"
+                )
+
+            excerpts.append(
+                f"[{index}] {source.file_path} "
+                f"(characters {start}-{end})\n"
+                f"{content[start:end]}"
+            )
+
         context = "\n\n".join(excerpts) or "(No relevant excerpts were found.)"
         return (
             f"QUESTION:\n{self.prompt.strip()}\n\n"
@@ -92,6 +126,9 @@ class LLM:
                 **inputs,
                 max_new_tokens=256,
                 do_sample=False,
+                temperature=1.0,
+                top_p=1.0,
+                top_k=50,
             )
 
         answer_ids = generated_ids[0][prompt_length:]
@@ -113,7 +150,13 @@ class LLM:
             token.content: token.count for token in self.prompt_tokens
         }
 
-        for chunk, doc_len in zip(self.chunks, chunk_lengths):
+        for chunk, doc_len in tqdm(
+            zip(self.chunks, chunk_lengths),
+            total=len(self.chunks),
+            desc="Ranking chunks",
+            unit="chunk",
+            leave=False,
+        ):
             score = 0.0
             for chunk_token in chunk.tokens:
                 content = chunk_token['content']

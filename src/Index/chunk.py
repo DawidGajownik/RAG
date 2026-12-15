@@ -4,6 +4,7 @@ from typing import Optional, Union, List
 from Index.json_utils import JsonUtils
 from Index.token import Token
 from Index.tokenizer import Tokenizer
+from models.minimal_source import MinimalSource
 
 
 class Chunk:
@@ -30,6 +31,13 @@ class Chunk:
     def to_json(self) -> dict[str, object]:
         """Return this chunk as a JSON-serializable record."""
         return JsonUtils.object_to_dict([self])[0]
+
+    def to_minimal_source(self) -> MinimalSource:
+        return MinimalSource(
+            file_path=self.path.as_posix(),
+            first_character_index=self.start,
+            last_character_index=self.end,
+        )
 
     @classmethod
     def from_json(

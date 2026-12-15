@@ -5,6 +5,7 @@ from Index.chunk import Chunk
 from Index.document import Document
 from Index.json_utils import JsonUtils
 from Index.token import Token
+from tqdm import tqdm
 
 
 class ChunkManager:
@@ -13,18 +14,15 @@ class ChunkManager:
         chunks: list[Chunk] = []
         corpus_dir = Path(directory)
         files = [p for p in corpus_dir.rglob("*") if p.is_file()]
-        documents = []
 
-        for file in files:
+        for file in tqdm(files, desc="Chunking files", unit="file"):
             doc = Document(file, chunk_size, overlap)
-            documents.append(doc)
-        for doc in documents:
             chunks.extend(doc.chunks)
         return chunks
 
     @classmethod
     def set_tokens(cls, tokens: List[Token], chunks: List[Chunk]):
-        for chunk in chunks:
+        for chunk in tqdm(chunks, desc="Adding token data", unit="chunk"):
             chunk.set_tokens(tokens)
 
     @classmethod

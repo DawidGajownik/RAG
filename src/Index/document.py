@@ -20,7 +20,7 @@ class Document:
                 self.content = f.read()
                 self.lines = self.content.splitlines(keepends=True) if self.content else []
         except Exception:
-            print(self.path)
+            pass
 
     def get_lines(self) -> Optional[list[str]]:
         return self.lines
@@ -54,7 +54,7 @@ class Document:
                     )
 
                 stripped = line.lstrip()
-                if stripped.startswith("class ") or (stripped.startswith("def ") and not current.is_empty):
+                if current.filetype == '.py' and (stripped.startswith("class ") or (stripped.startswith("def ") and not current.is_empty)):
                     current.mark_divider()
 
                 current.append(line)

@@ -3,6 +3,7 @@ from collections import Counter
 from typing import List
 
 from Index.token import Token
+from tqdm import tqdm
 
 _CAMEL_1 = re.compile(r"([a-z0-9])([A-Z])")
 _CAMEL_2 = re.compile(r"([A-Z]+)([A-Z][a-z])")
@@ -30,7 +31,7 @@ class Tokenizer:
     def count_each_token(cls, chunks: List[str]) -> List[Token]:
         doc_freq = Counter()
 
-        for chunk in chunks:
+        for chunk in tqdm(chunks, desc="Counting token frequencies", unit="chunk"):
             unique_words = set(cls.tokenize(chunk))
             doc_freq.update(unique_words)
 

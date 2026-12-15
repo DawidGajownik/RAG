@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by DawidGajownik.*
+*This project has been created as part of the 42 curriculum by dgajowni.*
 
 # RAG against the machine
 
@@ -8,18 +8,46 @@ This project implements a Retrieval-Augmented Generation (RAG) pipeline for a co
 
 ## Instructions
 
-Python 3.10 or newer and `uv` are required.
+Python 3.10 or newer, `uv`, and the provided `moulinette` executable are required.
+Run these commands from the repository root. Build the index once before running
+search or answer commands.
 
 ```bash
 make install
-uv run python -m src index --max_chunk_size 2000
-uv run python -m src search "How do I configure the OpenAI server?" --k 5
-uv run python -m src answer "How do I configure the OpenAI server?" --k 5
+make index MAX_CHUNK_SIZE=2000
+
+# Single-query search and answer
+make run ARGS='search "How do I configure the OpenAI server?" --k 5 --output_path data/output/search_results/single_search.json'
+make run ARGS='answer "How do I configure the OpenAI server?" --k 5 --output_path data/output/search_results_and_answer/single_answer.json'
+
+# Search and answer the documentation dataset
+make run ARGS='search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json --k 5 --save_directory data/output/search_results/UnansweredQuestions'
+make run ARGS='answer_dataset --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json --save_directory data/output/search_results_and_answer/UnansweredQuestions'
+
+# Search and answer the code dataset
+make run ARGS='search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json --k 5 --save_directory data/output/search_results/UnansweredQuestions'
+make run ARGS='answer_dataset --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --save_directory data/output/search_results_and_answer/UnansweredQuestions'
+
+# Run the project's recall evaluation
+make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json'
+make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json'
+
+# If the supplied executable is named moulinette-ubuntu or moulinette-fedora,
+# rename it to moulinette before running the evaluation commands below.
+./moulinette evaluate_student_search_results \
+  data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
+  data/datasets/AnsweredQuestions/dataset_docs_public.json \
+  --k 5 --max_context_length 2000
+./moulinette evaluate_student_search_results \
+  data/output/search_results/UnansweredQuestions/dataset_code_public.json \
+  data/datasets/AnsweredQuestions/dataset_code_public.json \
+  --k 5 --max_context_length 2000
 ```
 
 Available Make rules:
 
 - `make install`: create the environment and sync dependencies.
+- `make index`: build the index (`MAX_CHUNK_SIZE` defaults to 2000).
 - `make run`: run the application.
 - `make debug`: run it through Python's debugger.
 - `make clean`: remove caches and build artifacts.
@@ -40,7 +68,13 @@ The mandatory retrieval method is lexical ranking. TF-IDF or BM25 is used to ran
 
 ## Performance analysis
 
-Indexing should be completed in fewer than five minutes, and retrieval for 200 questions should take fewer than 90 seconds on the target environment. Recall@k is measured against the provided answered datasets by overlap-aware source matching.
+The project meets the retrieval thresholds when Recall@5 is at least 80% on
+documentation questions and at least 50% on code questions. Recall is measured
+against the answered datasets by overlap-aware source matching; the official score
+is produced by Moulinette.
+
+The performance targets are to index the corpus in at most five minutes and retrieve
+results for 200 questions in at most 90 seconds on the target environment.
 
 ## Design decisions
 
@@ -52,20 +86,8 @@ The implementation must balance chunk size, retrieval recall, character-span acc
 
 ## Example usage
 
-```bash
-uv run python -m src search_dataset \
-  --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
-  --k 10 \
-  --save_directory data/output/search_results/UnansweredQuestions
-
-uv run python -m src answer_dataset \
-  --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
-  --save_directory data/output/search_results_and_answer/UnansweredQuestions
-
-uv run python -m src evaluate \
-  --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
-  --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json
-```
+The Instructions section above provides the complete ordered workflow, from single
+queries through dataset processing and final Moulinette evaluation.
 
 ## Resources
 
