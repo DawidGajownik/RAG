@@ -1,12 +1,19 @@
 """Core application entry point."""
 import json
 from pathlib import Path
+import subprocess
 from typing import Tuple, List
 from uuid import uuid4
 from Index import Chunk, ChunkManager, JsonUtils, LLM, Token
 from Index.tokenizer import Tokenizer
 import fire
 from pydantic import BaseModel
+from rich.console import Console
+from rich.panel import Panel
+from rich.prompt import Prompt
+from rich.rule import Rule
+from rich.table import Table
+from rich.text import Text
 from tqdm import tqdm
 from models import (
     AnsweredQuestion,
@@ -19,7 +26,6 @@ from models import (
     UnansweredQuestion
 )
 from show_messages import (
-    ANSWER_INTRO,
     ANSWER_PATH_DEFAULT,
     ANSWER_DIRECTORY_PROMPT,
     ANSWERED_DATASET_FILE_PROMPT,
@@ -29,7 +35,6 @@ from show_messages import (
     DATASET_COMPLETE,
     DATASET_EVALUATION_START,
     DATASET_FILE_PROMPT,
-    DATASET_INTRO,
     DATASET_SEARCH_DIRECTORY,
     DATASET_SEARCH_START,
     DATASET_WORKFLOWS,
@@ -40,8 +45,6 @@ from show_messages import (
     QUESTION_DEFAULT,
     QUESTION_PROMPT,
     SEARCH_DIRECTORY_PROMPT,
-    SEARCH_COMPLETE_PROMPT,
-    SEARCH_INTRO,
     SEARCH_OUTPUT_INFO,
     SEARCH_PATH_DEFAULT,
 )
@@ -63,8 +66,8 @@ def index(max_chunk_size: int = 2000) -> None:
     ChunkManager.set_tokens(tokens, chunks)
     processed_dir = Path("data/processed")
     processed_dir.mkdir(parents=True, exist_ok=True)
-    JsonUtils.save_dict_to_json(tokens, str(processed_dir / "tokens.json"))
-    JsonUtils.save_dict_to_json(chunks, str(processed_dir / "chunks.json"))
+    JsonUtils.save_tokens_to_json(tokens, str(processed_dir / "tokens.json"))
+    JsonUtils.save_chunks_to_json(chunks, str(processed_dir / "chunks.json"))
 
 
 def llm() -> None:
@@ -73,7 +76,8 @@ def llm() -> None:
     while 1:
         model.get_prompt()
         matched_chunks = model.find_matches()
-        big_prompt = model.build_prompt(matched_chunks)
+        sources = [chunk.to_minimal_source() for chunk in matched_chunks]
+        big_prompt = model.build_prompt_2(sources)
         print(model.answer(big_prompt))
 
 
@@ -87,13 +91,14 @@ def answer(
     model = LLM(Token.from_json(), Chunk.from_json())
     model.set_prompt(query)
     matched_chunks = model.find_matches(k = k)
+    retrieved_sources = [
+        chunk.to_minimal_source() for chunk in matched_chunks
+    ]
     answer_result = MinimalAnswer(
         question_id=str(uuid4()),
         question=query,
-        retrieved_sources=[
-            chunk.to_minimal_source() for chunk in matched_chunks
-        ],
-        answer=model.answer(model.build_prompt(matched_chunks))
+        retrieved_sources=retrieved_sources,
+        answer=model.answer(model.build_prompt_2(retrieved_sources))
     )
     result = StudentSearchResultsAndAnswer(
         search_results=[answer_result],
@@ -272,29 +277,195 @@ def evaluate(
     print(f"Recall@{search_dataset.k}", matched/len(questions))
 
 
+def evaluate_with_moulinette(
+    student_search_results_path: str,
+    dataset_path: str,
+    k: int,
+    max_context_length: int = 2000,
+) -> None:
+    """Run the subject-provided evaluator on student search results."""
+    subprocess.run(
+        [
+            "./moulinette",
+            "evaluate_student_search_results",
+            student_search_results_path,
+            dataset_path,
+            "--k",
+            str(k),
+            "--max_context_length",
+            str(max_context_length),
+        ],
+        check=True,
+    )
+
+
 def show() -> None:
-    def read_input(prompt: str) -> str:
-        value = input(prompt)
-        print("\033[1A\033[2K\r", end="", flush=True)
-        return value
+    console = Console()
+
+    def ask(prompt: str, default: str | None = None) -> str:
+        return Prompt.ask(
+            f"[bold cyan]{prompt}[/]",
+            default=default,
+            console=console,
+        )
+
+    def pause() -> None:
+        console.input(f"[dim]{CONTINUE_PROMPT}[/]")
+
+    def show_stage(number: int, title: str, description: str) -> None:
+        console.print()
+        console.print(
+            Rule(f"[bold cyan]STEP {number} · {title}[/bold cyan]")
+        )
+        console.print(
+            Panel(
+                Text(description),
+                border_style="blue",
+                padding=(1, 2),
+            )
+        )
+
+    def show_message(message: str, title: str, style: str = "green") -> None:
+        console.print(
+            Panel(
+                Text(message),
+                title=title,
+                border_style=style,
+                padding=(0, 2),
+            )
+        )
 
     def read_output_path(default: str) -> str:
-        file_path = read_input(OUTPUT_PATH_PROMPT)
-        if len(file_path.strip()) == 0:
-            file_path = default
+        file_path = ask(OUTPUT_PATH_PROMPT, default).strip() or default
         if file_path.split(".")[-1] != "json":
             file_path += ".json"
         return file_path
 
     def read_path(prompt: str, name: str, default: str) -> str:
-        value = read_input(prompt.format(name=name, default=default))
+        value = ask(prompt.format(name=name, default=default), default)
         return value.strip() or default
+
+    def read_k() -> int:
+        try:
+            return int(ask(K_PROMPT, "5"))
+        except ValueError:
+            show_message("Invalid number; using k=5.", "Input notice", "yellow")
+            return 5
+
+    def run_indexing() -> None:
+        show_stage(1, "Index the repository", INDEXING_INTRO)
+        while True:
+            max_chunk_size_input = ask(
+                "Maximum chunk size in characters (1-2000)",
+                "2000",
+            )
+            try:
+                max_chunk_size = int(max_chunk_size_input)
+            except ValueError:
+                show_message(
+                    "Enter a whole number between 1 and 2000.",
+                    "Invalid chunk size",
+                    "yellow",
+                )
+                continue
+            if not 1 <= max_chunk_size <= 2000:
+                show_message(
+                    "Chunk size must be between 1 and 2000.",
+                    "Invalid chunk size",
+                    "yellow",
+                )
+                continue
+            break
+        index(max_chunk_size)
+        show_message(INDEXING_OUTPUT_INFO, "Index ready")
+
+    def run_single_search() -> None:
+        question = ask(
+            QUESTION_PROMPT,
+            QUESTION_DEFAULT,
+        ).strip() or QUESTION_DEFAULT
+        k = read_k()
+        output_path = read_output_path(SEARCH_PATH_DEFAULT)
+        search(question, k, output_path)
+        show_message(
+            SEARCH_OUTPUT_INFO.format(file_path=output_path),
+            "Search complete",
+        )
+
+    def run_single_answer() -> None:
+        question = ask(
+            QUESTION_PROMPT,
+            QUESTION_DEFAULT,
+        ).strip() or QUESTION_DEFAULT
+        k = read_k()
+        output_path = read_output_path(ANSWER_PATH_DEFAULT)
+        answer(question, k, output_path)
+        show_message(
+            f"Answer saved to \"{output_path}\".",
+            "Answer complete",
+        )
+
+    def run_single_query_pipeline() -> None:
+        question = ask(
+            QUESTION_PROMPT,
+            QUESTION_DEFAULT,
+        ).strip() or QUESTION_DEFAULT
+        k = read_k()
+        search_path = read_output_path(SEARCH_PATH_DEFAULT)
+        answer_path = read_output_path(ANSWER_PATH_DEFAULT)
+        search(question, k, search_path)
+        show_message(
+            SEARCH_OUTPUT_INFO.format(file_path=search_path),
+            "Search complete",
+        )
+        answer(question, k, answer_path)
+        show_message(
+            f"Answer saved to \"{answer_path}\".",
+            "Answer complete",
+        )
+
+    def run_evaluation_only(
+        name: str,
+        search_results_default: str,
+        answered_dataset_default: str,
+    ) -> None:
+        search_results_path = read_path(
+            "Path to existing {name} search results",
+            name,
+            search_results_default,
+        )
+        answered_dataset_path = read_path(
+            ANSWERED_DATASET_FILE_PROMPT,
+            name,
+            answered_dataset_default,
+        )
+        search_results = StudentSearchResults.model_validate_json(
+            Path(search_results_path).read_text(encoding="utf-8")
+        )
+
+        show_message(
+            DATASET_EVALUATION_START.format(name=name),
+            "Code evaluation",
+            "cyan",
+        )
+        evaluate(search_results_path, answered_dataset_path)
+        show_message(
+            "Running the Moulinette evaluator supplied with the subject.",
+            "Official evaluation",
+            "cyan",
+        )
+        evaluate_with_moulinette(
+            search_results_path,
+            answered_dataset_path,
+            search_results.k,
+        )
 
     def run_dataset_pipeline(
         name: str,
         unanswered_default: str,
         answered_default: str,
     ) -> None:
+        k = read_k()
         unanswered_path = read_path(
             DATASET_FILE_PROMPT,
             name,
@@ -316,47 +487,101 @@ def show() -> None:
             DATASET_ANSWER_DIRECTORY,
         )
 
-        print(DATASET_SEARCH_START.format(name=name))
+        show_message(
+            DATASET_SEARCH_START.format(name=name),
+            "Source retrieval",
+            "cyan",
+        )
         search_dataset(unanswered_path, k, search_directory)
-        read_input(CONTINUE_PROMPT)
-        print(DATASET_ANSWER_START.format(name=name))
+        pause()
+        show_message(
+            DATASET_ANSWER_START.format(name=name),
+            "Answer generation",
+            "cyan",
+        )
         search_results_path = str(
             Path(search_directory) / Path(unanswered_path).name
         )
         answer_dataset(search_results_path, answer_directory)
-        read_input(CONTINUE_PROMPT)
-        print(DATASET_EVALUATION_START.format(name=name))
+        pause()
+        show_message(
+            DATASET_EVALUATION_START.format(name=name),
+            "Evaluation",
+            "cyan",
+        )
         evaluate(search_results_path, answered_path)
-        print(DATASET_COMPLETE.format(name=name))
+        show_message(
+            "Running the Moulinette evaluator supplied with the subject.",
+            "Official evaluation",
+            "cyan",
+        )
+        evaluate_with_moulinette(search_results_path, answered_path, k)
+        show_message(DATASET_COMPLETE.format(name=name), "Dataset complete")
 
-    print(INDEXING_INTRO)
-    read_input(CONTINUE_PROMPT)
-    index()
-    print(INDEXING_OUTPUT_INFO)
-    read_input(CONTINUE_PROMPT)
-    print(SEARCH_INTRO)
-    question = read_input(QUESTION_PROMPT)
-    k = read_input(K_PROMPT)
-    file_path = read_output_path(SEARCH_PATH_DEFAULT)
-    if len(question.strip()) == 0:
-        question = QUESTION_DEFAULT
-    try:
-        k = int(k)
-    except ValueError:
-        k = 5
-    print(SEARCH_COMPLETE_PROMPT.format(k=k, question=question, file_path=file_path))
-    read_input(CONTINUE_PROMPT)
-    search(question, k, file_path)
-    print(SEARCH_OUTPUT_INFO.format(file_path=file_path))
-    read_input(CONTINUE_PROMPT)
-    print(ANSWER_INTRO)
-    file_path_answer = read_output_path(ANSWER_PATH_DEFAULT)
-    answer(question, k, file_path_answer)
+    def run_full_pipeline() -> None:
+        run_indexing()
+        run_single_query_pipeline()
+        for name, unanswered_path, answered_path in DATASET_WORKFLOWS:
+            run_dataset_pipeline(name, unanswered_path, answered_path)
 
-    print(DATASET_INTRO)
-    for name, unanswered_path, answered_path in DATASET_WORKFLOWS:
-        read_input(CONTINUE_PROMPT)
-        run_dataset_pipeline(name, unanswered_path, answered_path)
+    menu = Table(
+        title="Choose a pipeline stage",
+        header_style="bold cyan",
+        border_style="blue",
+    )
+    menu.add_column("Option", style="bold yellow", justify="right")
+    menu.add_column("Stage", style="white")
+    menu.add_row("1", "Index the repository")
+    menu.add_row("2", "Search for a single question")
+    menu.add_row("3", "Generate an answer for a single question")
+    menu.add_row("4", "Process the documentation dataset")
+    menu.add_row("5", "Process the code dataset")
+    menu.add_row("6", "Run the complete pipeline")
+    menu.add_row("7", "Evaluate existing documentation search results")
+    menu.add_row("8", "Evaluate existing code search results")
+    menu.add_row("0", "Exit")
+
+    console.print(
+        Panel(
+            Text(
+                "RAG AGAINST THE MACHINE\nSelect which stage to run",
+                style="bold white",
+                justify="center",
+            ),
+            border_style="bright_blue",
+            padding=(1, 4),
+        )
+    )
+    while True:
+        console.print(menu)
+        choice = Prompt.ask(
+            "[bold cyan]Stage[/]",
+            choices=["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+            default="0",
+            console=console,
+        )
+        if choice == "0":
+            show_message("Leaving the guided pipeline.", "Goodbye")
+            return
+        if choice == "1":
+            run_indexing()
+        elif choice == "2":
+            run_single_search()
+        elif choice == "3":
+            run_single_answer()
+        elif choice in {"4", "5"}:
+            workflow = DATASET_WORKFLOWS[int(choice) - 4]
+            run_dataset_pipeline(*workflow)
+        elif choice == "6":
+            run_full_pipeline()
+        elif choice in {"7", "8"}:
+            workflow = DATASET_WORKFLOWS[int(choice) - 7]
+            name, unanswered_path, answered_path = workflow
+            search_results_path = str(
+                Path(DATASET_SEARCH_DIRECTORY) / Path(unanswered_path).name
+            )
+            run_evaluation_only(name, search_results_path, answered_path)
+        pause()
 
 
 def main() -> None:

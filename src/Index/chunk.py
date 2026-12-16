@@ -21,16 +21,15 @@ class Chunk:
         self.start = start
         self.content = content
         self.end = start + len(content)
-        self.content_checked = ""
         self.chunk_class: Union[str, None] = None
-        self.tokens: list = []
+        self.tokens: list = tokens
         self.tokens_json = {}
         self.python_chunk = python_chunk
         self._divider_index: Optional[int] = None
 
     def to_json(self) -> dict[str, object]:
         """Return this chunk as a JSON-serializable record."""
-        return JsonUtils.object_to_dict([self])[0]
+        return JsonUtils.chunk_to_dict(self)
 
     def to_minimal_source(self) -> MinimalSource:
         return MinimalSource(
@@ -48,7 +47,7 @@ class Chunk:
         for index, record in enumerate(JsonUtils.load_records_from_json(json_path)):
             path = record.get("path")
             start = record.get("start")
-            content = record.get("content")
+            content = record.get("content", "")
             python_chunk = record.get("python_chunk", False)
             tokens = record.get("tokens", [])
             if (
@@ -57,7 +56,7 @@ class Chunk:
                 or isinstance(start, bool)
                 or not isinstance(content, str)
                 or not isinstance(python_chunk, bool)
-                or not isinstance(tokens, list)
+                or not isinstance(tokens, (list, dict))
             ):
                 raise ValueError(
                     f"Invalid chunk record at index {index} in {json_path}"
@@ -67,7 +66,11 @@ class Chunk:
             if (
                 not isinstance(end, int)
                 or isinstance(end, bool)
-                or end != start + len(content)
+                or end < start
+                or (
+                    "content" in record
+                    and end != start + len(content)
+                )
             ):
                 raise ValueError(
                     f"Invalid chunk range at index {index} in {json_path}"
@@ -79,7 +82,30 @@ class Chunk:
                 content=content,
                 python_chunk=python_chunk,
             )
-            chunk.tokens = tokens
+            chunk.end = end
+            if isinstance(tokens, dict):
+                chunk.tokens = []
+                for content, token_data in tokens.items():
+                    if (
+                        not isinstance(content, str)
+                        or not isinstance(token_data, dict)
+                        or not isinstance(token_data.get("count"), int)
+                        or isinstance(token_data.get("count"), bool)
+                        or not isinstance(token_data.get("idf"), (int, float))
+                        or isinstance(token_data.get("idf"), bool)
+                    ):
+                        raise ValueError(
+                            f"Invalid chunk tokens at index {index} in {json_path}"
+                        )
+                    chunk.tokens.append(
+                        {
+                            "content": content,
+                            "count": token_data["count"],
+                            "idf": float(token_data["idf"]),
+                        }
+                    )
+            else:
+                chunk.tokens = tokens
 
             content_checked = record.get("content_checked", "")
             if isinstance(content_checked, str):

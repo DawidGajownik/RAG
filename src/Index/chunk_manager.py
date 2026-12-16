@@ -33,4 +33,4 @@ class ChunkManager:
                 txt = f.read()[chunk.start:chunk.end]
                 chunk.set_content_checked(txt)
 
-        JsonUtils.save_dict_to_json(chunks, "chunks.json")
+        JsonUtils.save_chunks_to_json(chunks, "chunks.json")

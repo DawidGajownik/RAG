@@ -1,7 +1,7 @@
+import math
+import json
 from pathlib import Path
 from typing import List
-
-import math
 
 from Index.json_utils import JsonUtils
 
@@ -25,6 +25,22 @@ class Token:
         cls, json_path: str | Path = "data/processed/tokens.json"
     ) -> List["Token"]:
         """Load token objects from the processed index JSON file."""
+        with Path(json_path).open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if isinstance(data, dict):
+            tokens: List[Token] = []
+            for content, idf in data.items():
+                if not isinstance(content, str) or not isinstance(
+                    idf, (int, float)
+                ) or isinstance(idf, bool):
+                    raise ValueError(f"Invalid token record in {json_path}")
+                tokens.append(cls(content, 0, idf=float(idf)))
+            return tokens
+
+        if not isinstance(data, list):
+            raise ValueError(f"Expected a JSON object in {json_path}")
+
         tokens: List[Token] = []
         for index, record in enumerate(JsonUtils.load_records_from_json(json_path)):
             content = record.get("content")
