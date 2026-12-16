@@ -28,10 +28,10 @@ make run ARGS='answer_dataset --student_search_results_path data/output/search_r
 make run ARGS='search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json --k 5 --save_directory data/output/search_results/UnansweredQuestions'
 make run ARGS='answer_dataset --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --save_directory data/output/search_results_and_answer/UnansweredQuestions'
 
-# Run the project's recall evaluation
+# Run the project'S='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json'
+s recall evaluation
 make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json'
-make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json'
-
+make run ARG
 # If the supplied executable is named moulinette-ubuntu or moulinette-fedora,
 # rename it to moulinette before running the evaluation commands below.
 ./moulinette evaluate_student_search_results \
@@ -78,7 +78,7 @@ results for 200 questions in at most 90 seconds on the target environment.
 
 ## Design decisions
 
-Qwen/Qwen3-0.6B is the default generator. Pydantic models validate stage boundaries, and JSON outputs follow the subject's search and answer schemas. Paths are kept relative to the project root and are never rewritten at index time.
+Qwen/Qwen3-0.6B is the default generator. Inference uses NVIDIA CUDA or AMD ROCm through PyTorch when available. On Linux systems with an AMD GPU but no ROCm-enabled PyTorch, it uses the Vulkan-enabled `llama.cpp` backend and the official Q8 GGUF of the same model; if GPU inference cannot load, it falls back to CPU. The Vulkan Python wheel is installed with the project dependencies, and the model file is downloaded from Hugging Face on first use. Pydantic models validate stage boundaries, and JSON outputs follow the subject's search and answer schemas. Paths are kept relative to the project root and are never rewritten at index time.
 
 ## Challenges faced
 
