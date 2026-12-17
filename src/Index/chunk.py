@@ -40,19 +40,31 @@ class Chunk:
 
     @classmethod
     def from_json(
-        cls, json_path: str | Path = "data/processed/chunks.json"
+        cls, json_path: str | Path = "data/processed/chunks"
     ) -> List["Chunk"]:
         """Load chunk objects from the processed index JSON file."""
+        chunks_dir = Path(json_path)
+
+        if chunks_dir.is_dir():
+            files = [p for p in chunks_dir.rglob("*") if p.is_file()]
+        else:
+            files = [chunks_dir]
+
+        records: list[tuple[Path, dict[str, object]]] = []
+        for file in files:
+            records.extend(
+                (file, record)
+                    for record in JsonUtils.load_records_from_json(file)
+            )
         chunks: List[Chunk] = []
-        for index, record in enumerate(JsonUtils.load_records_from_json(json_path)):
-            path = record.get("path")
+        for index, (chunk_file, record) in enumerate(records):
+            path = Path("data/raw") / chunk_file.relative_to(chunks_dir)
             start = record.get("start")
             content = record.get("content", "")
             python_chunk = record.get("python_chunk", False)
             tokens = record.get("tokens", [])
             if (
-                not isinstance(path, str)
-                or not isinstance(start, int)
+                not isinstance(start, int)
                 or isinstance(start, bool)
                 or not isinstance(content, str)
                 or not isinstance(python_chunk, bool)

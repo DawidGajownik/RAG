@@ -28,13 +28,19 @@ class Tokenizer:
             if len(w) > 1
         ]
     @classmethod
-    def count_each_token(cls, chunks: List[str]) -> List[Token]:
+    def count_each_token(cls, chunks: List["Chunk"]) -> List[Token]:
         doc_freq = Counter()
 
         for chunk in tqdm(chunks, desc="Counting token frequencies", unit="chunk"):
-            unique_words = set(cls.tokenize(chunk))
-            doc_freq.update(unique_words)
-
+            if len(chunk.content) > 0:
+                unique_words = set(cls.tokenize(chunk.content))
+                doc_freq.update(unique_words)
+            else:
+                doc_freq.update(
+                    t["content"]
+                        for t in chunk.tokens
+                        if isinstance(t, dict) and isinstance(t.get("content"), str)
+                )
         return [Token(word, count, len(chunks)) for word, count in doc_freq.most_common()]
 
     @classmethod

@@ -1,8 +1,9 @@
 """Core application entry point."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
-from typing import Tuple, List
+from typing import Tuple, List, Dict, Any
 from uuid import uuid4
 from Index import Chunk, ChunkManager, JsonUtils, LLM, Token
 from Index.tokenizer import Tokenizer
@@ -56,19 +57,42 @@ def write_json(content: BaseModel, output_path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(output_json, encoding="utf-8")
 
+def save_index_manifest(chunk_size: int, overlap: int, raw_dir: Path, dir: Path) -> None:
+    def get_hash(path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        file.as_posix(): hashlib.sha256(file.read_bytes()).hexdigest()
+        for file in sorted(raw_dir.rglob("*"))
+        if file.is_file()
+    }
+
+    index_manifest = {
+        "chunk_size": chunk_size,
+        "overlap": overlap,
+        "files": files,
+    }
+
+    with open(str(dir/"index_manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(index_manifest, f, ensure_ascii=False, indent=4)
 
 def index(max_chunk_size: int = 2000) -> None:
-    if max_chunk_size > 2000:
-        print("Max chunk size lowered to 2000")
-    overlap = max(int(max_chunk_size / 4), 1)
-    chunks = ChunkManager.files_to_chunks(min(max_chunk_size, 2000), overlap, "data/raw")
-    tokens = Tokenizer.count_each_token([c.content for c in chunks])
-    ChunkManager.set_tokens(tokens, chunks)
     processed_dir = Path("data/processed")
     processed_dir.mkdir(parents=True, exist_ok=True)
-    JsonUtils.save_tokens_to_json(tokens, str(processed_dir / "tokens.json"))
-    JsonUtils.save_chunks_to_json(chunks, str(processed_dir / "chunks.json"))
+    chunk_size = min(int(max_chunk_size), 2000)
+    if int(max_chunk_size) > 2000:
+        print("Max chunk size lowered to 2000")
 
+    overlap = max(int(chunk_size / 4), 1)
+    chunks = ChunkManager.files_to_chunks(min(chunk_size, 2000), overlap, "data/raw")
+    tokens = Tokenizer.count_each_token(chunks)
+    ChunkManager.set_tokens(tokens, chunks)
+
+    JsonUtils.save_tokens_to_json(tokens, str(processed_dir / "tokens.json"))
+    JsonUtils.save_chunks_by_file(
+        chunks,
+        str(processed_dir / "chunks"),
+    )
+    save_index_manifest(chunk_size, overlap, Path("data/raw"), processed_dir)
 
 def llm() -> None:
     print("llm")
