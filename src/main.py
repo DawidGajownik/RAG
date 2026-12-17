@@ -428,6 +428,7 @@ def show() -> None:
         name: str,
         search_results_default: str,
         answered_dataset_default: str,
+        evaluator: str,
     ) -> None:
         search_results_path = read_path(
             "Path to existing {name} search results",
@@ -439,19 +440,22 @@ def show() -> None:
             name,
             answered_dataset_default,
         )
+
+        if evaluator == "code":
+            show_message(
+                DATASET_EVALUATION_START.format(name=name),
+                "In-code evaluation",
+                "cyan",
+            )
+            evaluate(search_results_path, answered_dataset_path)
+            return
+
         search_results = StudentSearchResults.model_validate_json(
             Path(search_results_path).read_text(encoding="utf-8")
         )
-
-        show_message(
-            DATASET_EVALUATION_START.format(name=name),
-            "Code evaluation",
-            "cyan",
-        )
-        evaluate(search_results_path, answered_dataset_path)
         show_message(
             "Running the Moulinette evaluator supplied with the subject.",
-            "Official evaluation",
+            "Moulinette evaluation",
             "cyan",
         )
         evaluate_with_moulinette(
@@ -493,7 +497,10 @@ def show() -> None:
             "cyan",
         )
         search_dataset(unanswered_path, k, search_directory)
-        pause()
+        show_message(
+            f"Questions processed for the {name} dataset.",
+            "Questions complete",
+        )
         show_message(
             DATASET_ANSWER_START.format(name=name),
             "Answer generation",
@@ -503,6 +510,10 @@ def show() -> None:
             Path(search_directory) / Path(unanswered_path).name
         )
         answer_dataset(search_results_path, answer_directory)
+        show_message(
+            f"Answers generated for the {name} dataset.",
+            "Answers complete",
+        )
         pause()
         show_message(
             DATASET_EVALUATION_START.format(name=name),
@@ -517,6 +528,66 @@ def show() -> None:
         )
         evaluate_with_moulinette(search_results_path, answered_path, k)
         show_message(DATASET_COMPLETE.format(name=name), "Dataset complete")
+
+    def run_dataset_questions(
+        name: str,
+        unanswered_default: str,
+    ) -> None:
+        k = read_k()
+        unanswered_path = read_path(
+            DATASET_FILE_PROMPT,
+            name,
+            unanswered_default,
+        )
+        search_directory = read_path(
+            SEARCH_DIRECTORY_PROMPT,
+            name,
+            DATASET_SEARCH_DIRECTORY,
+        )
+        show_message(
+            DATASET_SEARCH_START.format(name=name),
+            "Source retrieval",
+            "cyan",
+        )
+        search_dataset(unanswered_path, k, search_directory)
+        show_message(
+            f"Questions processed for the {name} dataset.",
+            "Questions complete",
+        )
+
+    def run_dataset_answers(
+        name: str,
+        unanswered_default: str,
+    ) -> None:
+        search_directory = read_path(
+            SEARCH_DIRECTORY_PROMPT,
+            name,
+            DATASET_SEARCH_DIRECTORY,
+        )
+        search_results_path = str(
+            Path(search_directory) / Path(unanswered_default).name
+        )
+        search_results_path = read_path(
+            "Path to existing {name} search results",
+            name,
+            search_results_path,
+        )
+        answer_directory = read_path(
+            ANSWER_DIRECTORY_PROMPT,
+            name,
+            DATASET_ANSWER_DIRECTORY,
+        )
+        show_message(
+            DATASET_ANSWER_START.format(name=name),
+            "Answer generation",
+            "cyan",
+        )
+        answer_dataset(search_results_path, answer_directory)
+        show_message(
+            f"Answers generated for the {name} dataset.",
+            "Answers complete",
+        )
+
 
     def run_full_pipeline() -> None:
         run_indexing()
@@ -534,11 +605,15 @@ def show() -> None:
     menu.add_row("1", "Index the repository")
     menu.add_row("2", "Search for a single question")
     menu.add_row("3", "Generate an answer for a single question")
-    menu.add_row("4", "Process the documentation dataset")
-    menu.add_row("5", "Process the code dataset")
-    menu.add_row("6", "Run the complete pipeline")
-    menu.add_row("7", "Evaluate existing documentation search results")
-    menu.add_row("8", "Evaluate existing code search results")
+    menu.add_row("4", "Process the documentation dataset - questions")
+    menu.add_row("5", "Process the documentation dataset - answers")
+    menu.add_row("6", "Process the code dataset - questions")
+    menu.add_row("7", "Process the code dataset - answers")
+    menu.add_row("8", "Evaluate existing documentation - in-code evaluation")
+    menu.add_row("9", "Evaluate existing documentation - Moulinette evaluation")
+    menu.add_row("10", "Evaluate existing code - in-code evaluation")
+    menu.add_row("11", "Evaluate existing code - Moulinette evaluation")
+    menu.add_row("12", "Run the complete pipeline")
     menu.add_row("0", "Exit")
 
     console.print(
@@ -556,7 +631,7 @@ def show() -> None:
         console.print(menu)
         choice = Prompt.ask(
             "[bold cyan]Stage[/]",
-            choices=["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+            choices=["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
             default="0",
             console=console,
         )
@@ -570,17 +645,33 @@ def show() -> None:
         elif choice == "3":
             run_single_answer()
         elif choice in {"4", "5"}:
-            workflow = DATASET_WORKFLOWS[int(choice) - 4]
-            run_dataset_pipeline(*workflow)
-        elif choice == "6":
-            run_full_pipeline()
-        elif choice in {"7", "8"}:
-            workflow = DATASET_WORKFLOWS[int(choice) - 7]
+            name, unanswered_path, _ = DATASET_WORKFLOWS[0]
+            if choice == "4":
+                run_dataset_questions(name, unanswered_path)
+            else:
+                run_dataset_answers(name, unanswered_path)
+        elif choice in {"6", "7"}:
+            name, unanswered_path, _ = DATASET_WORKFLOWS[1]
+            if choice == "6":
+                run_dataset_questions(name, unanswered_path)
+            else:
+                run_dataset_answers(name, unanswered_path)
+        elif choice in {"8", "9", "10", "11"}:
+            workflow_index = 0 if choice in {"8", "9"} else 1
+            workflow = DATASET_WORKFLOWS[workflow_index]
             name, unanswered_path, answered_path = workflow
             search_results_path = str(
                 Path(DATASET_SEARCH_DIRECTORY) / Path(unanswered_path).name
             )
-            run_evaluation_only(name, search_results_path, answered_path)
+            evaluator = "moulinette" if choice in {"9", "11"} else "code"
+            run_evaluation_only(
+                name,
+                search_results_path,
+                answered_path,
+                evaluator,
+            )
+        elif choice == "12":
+            run_full_pipeline()
         pause()
 
 
