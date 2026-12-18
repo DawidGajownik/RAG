@@ -9,15 +9,6 @@ _CAMEL_1 = re.compile(r"([a-z0-9])([A-Z])")
 _CAMEL_2 = re.compile(r"([A-Z]+)([A-Z][a-z])")
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
-STOP_WORDS = {
-    "self", "cls", "return", "none", "true", "false", "import", "from",
-    "def", "class", "if", "else", "elif", "for", "while", "try", "except",
-    "with", "as", "pass", "raise", "in", "is", "not", "and", "or",
-    "str", "int", "float", "bool", "list", "dict", "tuple", "set",
-    "any", "optional", "union", "callable", "args", "kwargs",
-    "the", "to", "of", "in", "for", "on", "with", "at", "by", "this", "that", "is", "are", "how", "does", "what"
-}
-
 class Tokenizer:
     @classmethod
     def tokenize(cls, text: str) -> list[str]:
@@ -31,7 +22,11 @@ class Tokenizer:
     def count_each_token(cls, chunks: List["Chunk"]) -> List[Token]:
         doc_freq = Counter()
 
-        for chunk in tqdm(chunks, desc="Counting token frequencies", unit="chunk"):
+        for chunk in tqdm(
+            chunks,
+            desc="Counting token frequencies",
+            unit=" chunk",
+        ):
             if len(chunk.content) > 0:
                 unique_words = set(cls.tokenize(chunk.content))
                 doc_freq.update(unique_words)

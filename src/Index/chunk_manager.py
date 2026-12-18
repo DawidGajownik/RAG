@@ -9,7 +9,6 @@ from Index.json_utils import JsonUtils
 from Index.token import Token
 from tqdm import tqdm
 
-
 class ChunkManager:
 
     @classmethod
@@ -67,22 +66,23 @@ class ChunkManager:
         files_to_chunk = [
             path for path in current_files if path.as_posix() in changed_paths
         ]
-        for path in tqdm(files_to_chunk, desc="Chunking changed files", unit="file"):
-            chunks.extend(Document(path, chunk_size, overlap).chunks)
+        for path in tqdm(
+            files_to_chunk,
+            desc="Chunking changed files",
+            unit=" file",
+        ):
+            chunks_added = Document(path, chunk_size, overlap).chunks
+            for chunk in chunks_added:
+                chunk.changed = True
+            chunks.extend(chunks_added)
 
         return chunks
 
     @classmethod
     def set_tokens(cls, tokens: List[Token], chunks: List[Chunk]):
-        for chunk in tqdm(chunks, desc="Adding token data", unit="chunk"):
+        for chunk in tqdm(
+            chunks,
+            desc="Adding token data",
+            unit=" chunk",
+        ):
             chunk.set_tokens(tokens)
-
-    @classmethod
-    def add_content_checked(cls, chunks: List[Chunk]):
-
-        for chunk in chunks:
-            with chunk.path.open("r", encoding="utf-8", newline="") as f:
-                txt = f.read()[chunk.start:chunk.end]
-                chunk.set_content_checked(txt)
-
-        JsonUtils.save_chunks_to_json(chunks, "chunks.json")

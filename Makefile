@@ -7,6 +7,9 @@ ARGS ?=
 install:
 	$(UV) sync
 
+show:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src show
+
 index:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
 

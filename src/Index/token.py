@@ -1,7 +1,7 @@
 import math
 import json
 from pathlib import Path
-from typing import List
+from typing import List, Dict
 
 from Index.json_utils import JsonUtils
 
@@ -19,6 +19,15 @@ class Token:
         self.idf: float = (
             idf if idf is not None else self._compute_idf(count, total_chunks)
         )
+
+    @classmethod
+    def json_to_dict(
+        cls, json_path: str | Path = "data/processed/tokens.json"
+    ) -> Dict:
+        with Path(json_path).open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        return data
+
 
     @classmethod
     def from_json(

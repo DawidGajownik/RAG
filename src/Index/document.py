@@ -10,7 +10,6 @@ class Document:
         self.content: Optional[str] = None
         self.lines: Optional[list[str]] = None
         self.chunks: list[Chunk] = []
-
         self.set_content()
         self.chunkize(chunk_size, overlap)
 
@@ -21,9 +20,6 @@ class Document:
                 self.lines = self.content.splitlines(keepends=True) if self.content else []
         except Exception:
             pass
-
-    def get_lines(self) -> Optional[list[str]]:
-        return self.lines
 
     def chunkize(self, chunk_size: int, overlap: int) -> None:
         if not self.lines:
@@ -50,11 +46,10 @@ class Document:
                         self.path,
                         start=next_start,
                         content=next_content,
-                        python_chunk=is_py,
                     )
 
                 stripped = line.lstrip()
-                if current.filetype == '.py' and (stripped.startswith("class ") or (stripped.startswith("def ") and not current.is_empty)):
+                if current.path.suffix == '.py' and (stripped.startswith("class ") or (stripped.startswith("def ") and not current.is_empty)):
                     current.mark_divider()
 
                 current.append(line)

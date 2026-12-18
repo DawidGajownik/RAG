@@ -14,22 +14,14 @@ class Chunk:
         start: int,
         tokens: List[Token] = [],
         content: str = "",
-        python_chunk: bool = False
     ) -> None:
         self.path = path
-        self.filetype = path.suffix
         self.start = start
         self.content = content
         self.end = start + len(content)
-        self.chunk_class: Union[str, None] = None
         self.tokens: list = tokens
-        self.tokens_json = {}
-        self.python_chunk = python_chunk
         self._divider_index: Optional[int] = None
-
-    def to_json(self) -> dict[str, object]:
-        """Return this chunk as a JSON-serializable record."""
-        return JsonUtils.chunk_to_dict(self)
+        self.changed = False
 
     def to_minimal_source(self) -> MinimalSource:
         return MinimalSource(
@@ -92,7 +84,6 @@ class Chunk:
                 path=Path(path),
                 start=start,
                 content=content,
-                python_chunk=python_chunk,
             )
             chunk.end = end
             if isinstance(tokens, dict):
@@ -100,11 +91,7 @@ class Chunk:
                 for content, token_data in tokens.items():
                     if (
                         not isinstance(content, str)
-                        or not isinstance(token_data, dict)
-                        or not isinstance(token_data.get("count"), int)
-                        or isinstance(token_data.get("count"), bool)
-                        or not isinstance(token_data.get("idf"), (int, float))
-                        or isinstance(token_data.get("idf"), bool)
+                        or not isinstance(token_data, int)
                     ):
                         raise ValueError(
                             f"Invalid chunk tokens at index {index} in {json_path}"
@@ -112,24 +99,11 @@ class Chunk:
                     chunk.tokens.append(
                         {
                             "content": content,
-                            "count": token_data["count"],
-                            "idf": float(token_data["idf"]),
+                            "count": token_data,
                         }
                     )
             else:
                 chunk.tokens = tokens
-
-            content_checked = record.get("content_checked", "")
-            if isinstance(content_checked, str):
-                chunk.content_checked = content_checked
-
-            chunk_class = record.get("chunk_class")
-            if isinstance(chunk_class, str) or chunk_class is None:
-                chunk.chunk_class = chunk_class
-
-            tokens_json = record.get("tokens_json", {})
-            if isinstance(tokens_json, dict):
-                chunk.tokens_json = tokens_json
 
             divider_index = record.get("_divider_index")
             if isinstance(divider_index, int) or divider_index is None:
@@ -183,14 +157,8 @@ class Chunk:
             return ""
         return self.content[-overlap:]
 
-    def set_class(self, chunk_class: Union[str, None]) -> None:
-        self.chunk_class = chunk_class
-
-    def set_content_checked(self, content_checked: str) -> None:
-        self.content_checked = content_checked
-
     def __str__(self) -> str:
         return (
-            f"Chunk(path={self.path}, chunk_class={self.chunk_class}, "
+            f"Chunk(path={self.path}, "
             f"content={self.content}, start={self.start}, end={self.end})"
         )

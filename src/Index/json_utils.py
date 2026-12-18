@@ -1,9 +1,9 @@
 import json
-from collections import Counter
 from pathlib import Path
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Any
 
 from accelerate.utils import tqdm
+from yaml import tokens
 
 if TYPE_CHECKING:
     from Index.chunk import Chunk
@@ -12,12 +12,8 @@ if TYPE_CHECKING:
 
 class JsonUtils:
     @classmethod
-    def object_to_dict(cls, objects: List) -> List[dict]:
-        json_chunks = [
-            {k: str(v) if isinstance(v, Path) else v for k, v in vars(obj).items()}
-            for obj in objects if obj
-        ]
-        return json_chunks
+    def object_to_dict(cls, objects: List) -> dict[Any, Any]:
+        return {o.content: o.count for o in objects}
 
     @classmethod
     def chunk_to_dict(cls, chunk: "Chunk") -> dict[str, object]:
@@ -31,13 +27,7 @@ class JsonUtils:
         record.pop("python_chunk", None)
         record.pop("_divider_index", None)
         record.pop("chunk_class", None)
-        record["tokens"] = {
-            token["content"]: {
-                "count": token["count"],
-                "idf": token["idf"],
-            }
-            for token in chunk.tokens
-        }
+        record["tokens"] = chunk.tokens
         return {
             key: str(value) if isinstance(value, Path) else value
             for key, value in record.items()
@@ -49,36 +39,52 @@ class JsonUtils:
         return {token.content: token.idf for token in tokens}
 
     @classmethod
-    def save_dict_to_json(cls, chunks: List, output_file: str) -> None:
-        json_chunks = cls.object_to_dict(chunks)
-        with open(output_file, "w", encoding="utf-8") as f:
-            json.dump(json_chunks, f, ensure_ascii=False, indent=4)
-
-    @classmethod
     def save_chunks_by_file(cls, chunks: List["Chunk"], output_directory: str) -> None:
         grouped_chunks: dict[Path, list["Chunk"]] = {}
         for chunk in chunks:
             grouped_chunks.setdefault(chunk.path, []).append(chunk)
         output_dir = Path(output_directory)
         output_dir.mkdir(parents=True, exist_ok=True)
-        expected_outputs: set[Path] = set()
-        for source_path, source_chunks in tqdm(grouped_chunks.items(), total=len(grouped_chunks), desc="Saving files", unit="files"):
+
+        def relative_source_path(source_path: Path) -> Path:
             try:
-                relative_path = source_path.relative_to("data/raw")
+                return source_path.relative_to("data/raw")
             except ValueError:
-                relative_path = Path(source_path.name)
-            expected_outputs.add(relative_path)
+                return Path(source_path.name)
+
+        expected_outputs = {
+            relative_source_path(source_path) for source_path in grouped_chunks
+        }
+        files_to_save = [
+            (source_path, source_chunks)
+            for source_path, source_chunks in grouped_chunks.items()
+            if any(chunk.changed for chunk in source_chunks)
+        ]
+        for source_path, source_chunks in tqdm(
+            files_to_save,
+            total=len(files_to_save),
+            desc="Saving files",
+            unit=" files",
+        ):
+            relative_path = relative_source_path(source_path)
             output_path = output_dir / relative_path
             output_path.parent.mkdir(parents=True, exist_ok=True)
             records = [cls.chunk_to_dict(chunk) for chunk in source_chunks]
             with output_path.open("w", encoding="utf-8") as file:
                 json.dump(records, file, ensure_ascii=False, indent=4)
-        for output_path in output_dir.rglob("*"):
-            if (
-                    output_path.is_file()
-                    and output_path.relative_to(output_dir) not in expected_outputs
-            ):
-                output_path.unlink()
+        files_to_delete = [
+            output_path
+            for output_path in output_dir.rglob("*")
+            if output_path.is_file()
+            and output_path.relative_to(output_dir) not in expected_outputs
+        ]
+        for output_path in tqdm(
+            files_to_delete,
+            total=len(files_to_delete),
+            desc="Deleting stale files",
+            unit=" files",
+        ):
+            output_path.unlink()
 
 
     @classmethod

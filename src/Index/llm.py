@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, List
+from typing import Any, List, Dict
 import warnings
 
 import torch
@@ -133,20 +133,20 @@ class LLM:
         self.prompt = input("Ask me: ") + "\n"
         self.prompt_tokens = Tokenizer.count_tokens_for_chunk(self.prompt, self.tokens)
 
-    def build_prompt(self, chunks: List[Chunk]) -> str:
-        excerpts = [
-            (
-                f"[{index}] {chunk.path} "
-                f"(characters {chunk.start}-{chunk.end})\n"
-                f"{chunk.content}"
-            )
-            for index, chunk in enumerate(chunks, start=1)
-        ]
-        context = "\n\n".join(excerpts) or "(No relevant excerpts were found.)"
-        return (
-            f"QUESTION:\n{self.prompt.strip()}\n\n"
-            f"RETRIEVED CONTEXT:\n{context}"
-        )
+    # def build_prompt(self, chunks: List[Chunk]) -> str:
+    #     excerpts = [
+    #         (
+    #             f"[{index}] {chunk.path} "
+    #             f"(characters {chunk.start}-{chunk.end})\n"
+    #             f"{chunk.content}"
+    #         )
+    #         for index, chunk in enumerate(chunks, start=1)
+    #     ]
+    #     context = "\n\n".join(excerpts) or "(No relevant excerpts were found.)"
+    #     return (
+    #         f"QUESTION:\n{self.prompt.strip()}\n\n"
+    #         f"RETRIEVED CONTEXT:\n{context}"
+    #     )
 
     def build_prompt_2(self, sources: List[MinimalSource]) -> str:
         excerpts = []
@@ -237,7 +237,7 @@ class LLM:
         return tokenizer.decode(answer_ids, skip_special_tokens=True).strip()
 
     def find_matches(
-        self, k: int = 5, k1: float = 1.5, b: float = 0.75
+        self, tokens: Dict, k: int = 5, k1: float = 1.5, b: float = 0.75
     ) -> List[Chunk]:
         if not self.chunks:
             return []
@@ -252,20 +252,14 @@ class LLM:
             token.content: token.count for token in self.prompt_tokens
         }
 
-        for chunk, doc_len in tqdm(
-            zip(self.chunks, chunk_lengths),
-            total=len(self.chunks),
-            desc="Ranking chunks",
-            unit="chunk",
-            leave=False,
-        ):
+        for chunk, doc_len in zip(self.chunks, chunk_lengths):
             score = 0.0
             for chunk_token in chunk.tokens:
                 content = chunk_token['content']
                 query_tf = prompt_terms.get(content)
                 if query_tf is not None:
                     tf = chunk_token['count']
-                    idf = chunk_token['idf']
+                    idf = tokens[chunk_token["content"]]
 
                     numerator = tf * (k1 + 1)
                     denominator = tf + k1 * (1 - b + b * (doc_len / avgdl))
