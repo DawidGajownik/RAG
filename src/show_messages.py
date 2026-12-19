@@ -8,9 +8,10 @@ INDEXING_INTRO = (
     "BM25 algorithm. Output will be saved in data/processed"
 )
 INDEXING_OUTPUT_INFO = (
-    "\nNow you can check the output. chunks.json contains informations "
-    "necessary to find exact fragment of text, and tokens needed to match "
-    "the chunk with query."
+    "\nThe index is saved in data/processed. Chunk metadata is stored in "
+    "data/processed/chunks, with one file per source file. The global token "
+    "IDF values are stored in data/processed/tokens.json. Together, these "
+    "files let the search stage retrieve exact source ranges for a query."
 )
 SEARCH_INTRO = (
     "\nNext thing is searching for matching sources for given query. "

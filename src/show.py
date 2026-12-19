@@ -9,8 +9,8 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-from models import StudentSearchResults
-from show_messages import (
+from .models import StudentSearchResults
+from .show_messages import (
     ANSWER_PATH_DEFAULT,
     ANSWER_DIRECTORY_PROMPT,
     ANSWERED_DATASET_FILE_PROMPT,
@@ -98,7 +98,7 @@ def run_show(
             return 5
 
     def run_indexing() -> None:
-        show_stage(1, "Index the repository", INDEXING_INTRO)
+        show_stage(1, "objects the repository", INDEXING_INTRO)
         max_chunk_size = 2000
         while True:
             max_chunk_size_input = ask(
@@ -123,7 +123,7 @@ def run_show(
                 continue
             break
         index(max_chunk_size)
-        show_message(INDEXING_OUTPUT_INFO, "Index ready")
+        show_message(INDEXING_OUTPUT_INFO, "objects ready")
 
     def run_single_search() -> None:
         question = ask(
@@ -335,10 +335,230 @@ def run_show(
         )
 
     def run_full_pipeline() -> None:
-        run_indexing()
-        run_single_query_pipeline()
-        for name, unanswered_path, answered_path in DATASET_WORKFLOWS:
-            run_dataset_pipeline(name, unanswered_path, answered_path)
+        """Run the eleven stages with configurable inputs and Enter confirmations."""
+
+        def begin_full_step(number: int, title: str, description: str) -> None:
+            show_stage(number, title, description)
+            pause()
+
+        def report_full_step(
+            message: str,
+            title: str,
+            style: str = "green",
+        ) -> None:
+            show_message(message, title, style)
+            pause()
+
+        begin_full_step(
+            1,
+            "objects the repository",
+            "Build/update the index from data/raw. Choose the maximum chunk size; "
+            "the limit is 2000 characters.",
+        )
+        while True:
+            try:
+                chunk_size = int(ask("Maximum chunk size (1-2000)", "2000"))
+                if 1 <= chunk_size <= 2000:
+                    break
+            except ValueError:
+                pass
+            show_message(
+                "Enter a whole number between 1 and 2000.",
+                "Invalid chunk size",
+                "yellow",
+            )
+        index(chunk_size)
+        report_full_step(
+            f'{INDEXING_OUTPUT_INFO}\n\nobjects directory: "data/processed".',
+            "objects ready",
+        )
+
+        begin_full_step(
+            2,
+            "Search for a single question",
+            "Search the index for relevant sources. You can enter your own "
+            "question, result count k, and output path below.",
+        )
+        question = ask(QUESTION_PROMPT, QUESTION_DEFAULT).strip() or QUESTION_DEFAULT
+        k = read_k()
+        search_path = read_output_path(SEARCH_PATH_DEFAULT)
+        search(question, k, search_path)
+        report_full_step(
+            SEARCH_OUTPUT_INFO.format(file_path=search_path),
+            "Search complete",
+        )
+
+        begin_full_step(
+            3,
+            "Generate an answer for a single question",
+            "Retrieve sources and generate an answer. You may choose a different "
+            "question, k, and answer output path.",
+        )
+        answer_question = ask(QUESTION_PROMPT, question).strip() or question
+        answer_k = read_k()
+        answer_path = read_output_path(ANSWER_PATH_DEFAULT)
+        answer(answer_question, answer_k, answer_path)
+        report_full_step(
+            f'Answer saved to "{answer_path}".',
+            "Answer complete",
+        )
+
+        docs_name, docs_unanswered_default, docs_answered_default = DATASET_WORKFLOWS[0]
+        begin_full_step(
+            4,
+            "Process documentation dataset - questions",
+            "Search the unanswered documentation questions. Choose dataset path, "
+            "k, and output directory.",
+        )
+        docs_unanswered = read_path(
+            DATASET_FILE_PROMPT, docs_name, docs_unanswered_default
+        )
+        docs_k = read_k()
+        docs_search_directory = read_path(
+            SEARCH_DIRECTORY_PROMPT, docs_name, DATASET_SEARCH_DIRECTORY
+        )
+        docs_search_path = str(
+            Path(docs_search_directory) / Path(docs_unanswered).name
+        )
+        search_dataset(docs_unanswered, docs_k, docs_search_directory)
+        report_full_step(
+            f'Questions processed for {docs_name}. '
+            f'Results saved to "{docs_search_path}".',
+            "Questions complete",
+        )
+
+        begin_full_step(
+            5,
+            "Process documentation dataset - answers",
+            f"Generate answers for the search results in \"{docs_search_path}\". "
+            "Choose the output directory.",
+        )
+        docs_answer_directory = read_path(
+            ANSWER_DIRECTORY_PROMPT, docs_name, DATASET_ANSWER_DIRECTORY
+        )
+        answer_dataset(docs_search_path, docs_answer_directory)
+        docs_answer_path = str(
+            Path(docs_answer_directory) / Path(docs_search_path).name
+        )
+        report_full_step(
+            f'Answers generated for {docs_name}. '
+            f'Output saved to "{docs_answer_path}".',
+            "Answers complete",
+        )
+
+        code_name, code_unanswered_default, code_answered_default = DATASET_WORKFLOWS[1]
+        begin_full_step(
+            6,
+            "Process code dataset - questions",
+            "Search the unanswered code questions. Choose dataset path, k, and "
+            "output directory.",
+        )
+        code_unanswered = read_path(
+            DATASET_FILE_PROMPT, code_name, code_unanswered_default
+        )
+        code_k = read_k()
+        code_search_directory = read_path(
+            SEARCH_DIRECTORY_PROMPT, code_name, DATASET_SEARCH_DIRECTORY
+        )
+        code_search_path = str(
+            Path(code_search_directory) / Path(code_unanswered).name
+        )
+        search_dataset(code_unanswered, code_k, code_search_directory)
+        report_full_step(
+            f'Questions processed for {code_name}. '
+            f'Results saved to "{code_search_path}".',
+            "Questions complete",
+        )
+
+        begin_full_step(
+            7,
+            "Process code dataset - answers",
+            f"Generate answers for the search results in \"{code_search_path}\". "
+            "Choose the output directory.",
+        )
+        code_answer_directory = read_path(
+            ANSWER_DIRECTORY_PROMPT, code_name, DATASET_ANSWER_DIRECTORY
+        )
+        answer_dataset(code_search_path, code_answer_directory)
+        code_answer_path = str(
+            Path(code_answer_directory) / Path(code_search_path).name
+        )
+        report_full_step(
+            f'Answers generated for {code_name}. '
+            f'Output saved to "{code_answer_path}".',
+            "Answers complete",
+        )
+
+        begin_full_step(
+            8,
+            "Evaluate documentation - in-code evaluator",
+            "Compare documentation search results with the answered dataset "
+            "using the built-in recall evaluator. Confirm or change both paths.",
+        )
+        docs_search_path = read_path(
+            "Path to existing {name} search results",
+            docs_name,
+            docs_search_path,
+        )
+        docs_answered = read_path(
+            ANSWERED_DATASET_FILE_PROMPT,
+            docs_name,
+            docs_answered_default,
+        )
+        evaluate(docs_search_path, docs_answered)
+        report_full_step(
+            f'In-code evaluation finished. Inputs: "{docs_search_path}" and '
+            f'"{docs_answered}". Results are shown above.',
+            "Documentation evaluation complete",
+        )
+
+        begin_full_step(
+            9,
+            "Evaluate documentation - Moulinette",
+            "Run the subject-provided evaluator for the same documentation "
+            "results and answered dataset.",
+        )
+        evaluate_with_moulinette(docs_search_path, docs_answered, docs_k)
+        report_full_step(
+            f'Moulinette evaluation finished for "{docs_search_path}" '
+            f'against "{docs_answered}". Results are shown above.',
+            "Documentation Moulinette complete",
+        )
+
+        begin_full_step(
+            10,
+            "Evaluate code - in-code evaluator",
+            "Compare code search results with the answered dataset using the "
+            "built-in recall evaluator. Confirm or change both paths.",
+        )
+        code_search_path = read_path(
+            "Path to existing {name} search results",
+            code_name,
+            code_search_path,
+        )
+        code_answered = read_path(
+            ANSWERED_DATASET_FILE_PROMPT,
+            code_name,
+            code_answered_default,
+        )
+        evaluate(code_search_path, code_answered)
+        report_full_step(
+            f'In-code evaluation finished. Inputs: "{code_search_path}" and '
+            f'"{code_answered}". Results are shown above.',
+            "Code evaluation complete",
+        )
+
+        begin_full_step(
+            11,
+            "Evaluate code - Moulinette",
+            "Run the subject-provided evaluator for the same code results and "
+            "answered dataset.",
+        )
+        evaluate_with_moulinette(code_search_path, code_answered, code_k)
+        report_full_step(
+            "The complete pipeline has finished steps 1 through 11.",
+            "Complete pipeline finished",
+        )
 
     menu = Table(
         title="Choose a pipeline stage",
@@ -347,7 +567,7 @@ def run_show(
     )
     menu.add_column("Option", style="bold yellow", justify="right")
     menu.add_column("Stage", style="white")
-    menu.add_row("1", "Index the repository")
+    menu.add_row("1", "objects the repository")
     menu.add_row("2", "Search for a single question")
     menu.add_row("3", "Generate an answer for a single question")
     menu.add_row("4", "Process the documentation dataset - questions")
@@ -421,4 +641,3 @@ def run_show(
         elif choice == "12":
             run_full_pipeline()
         pause()
-

@@ -14,35 +14,36 @@ search or answer commands.
 
 ```bash
 make install
+
+# Indexing
 make index MAX_CHUNK_SIZE=2000
 
 # Single-query search and answer
 make run ARGS='search "How do I configure the OpenAI server?" --k 5 --output_path data/output/search_results/single_search.json'
 make run ARGS='answer "How do I configure the OpenAI server?" --k 5 --output_path data/output/search_results_and_answer/single_answer.json'
 
-# Search and answer the documentation dataset
+# Search the documentation dataset
 make run ARGS='search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json --k 5 --save_directory data/output/search_results/UnansweredQuestions'
+
+# Search and answer the documentation dataset
 make run ARGS='answer_dataset --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json --save_directory data/output/search_results_and_answer/UnansweredQuestions'
 
-# Search and answer the code dataset
+# Search the code dataset
 make run ARGS='search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json --k 5 --save_directory data/output/search_results/UnansweredQuestions'
+
+# Search and answer the code dataset
 make run ARGS='answer_dataset --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --save_directory data/output/search_results_and_answer/UnansweredQuestions'
 
-# Run the project
+# Evaluate code answers
 make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_code_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json'
-s recall evaluation
+
+# Evaluate docs answers
 make run ARGS='evaluate --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json'
-make run ARG
+
 # If the supplied executable is named moulinette-ubuntu or moulinette-fedora,
 # rename it to moulinette before running the evaluation commands below.
-./moulinette evaluate_student_search_results \
-  data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
-  data/datasets/AnsweredQuestions/dataset_docs_public.json \
-  --k 5 --max_context_length 2000
-./moulinette evaluate_student_search_results \
-  data/output/search_results/UnansweredQuestions/dataset_code_public.json \
-  data/datasets/AnsweredQuestions/dataset_code_public.json \
-  --k 5 --max_context_length 2000
+./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_docs_public.json data/datasets/AnsweredQuestions/dataset_docs_public.json --k 5 --max_context_length 2000
+./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_code_public.json data/datasets/AnsweredQuestions/dataset_code_public.json --k 5 --max_context_length 2000
 ```
 
 Available Make rules:

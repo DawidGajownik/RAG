@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Optional
 
-from Index.chunk import Chunk
+from .chunk import Chunk
 
 
 class Document:
@@ -18,8 +18,11 @@ class Document:
             with self.path.open("r", encoding="utf-8", newline="") as f:
                 self.content = f.read()
                 self.lines = self.content.splitlines(keepends=True) if self.content else []
-        except Exception:
-            pass
+        except UnicodeDecodeError:
+            self.content = ""
+            self.lines = []
+        except OSError as error:
+            raise RuntimeError(f"Cannot read {self.path}") from error
 
     def chunkize(self, chunk_size: int, overlap: int) -> None:
         if not self.lines:
@@ -34,12 +37,10 @@ class Document:
                         rest = current.split_at_divider()
                         next_start = current.end
                         next_content = rest
-                        is_py = True
                     else:
                         cur_overlap = overlap if (overlap + len(line) < chunk_size) else 0
                         next_start = max(0, current.end - cur_overlap)
                         next_content = current.get_overlap(cur_overlap)
-                        is_py = False
 
                     self.chunks.append(current)
                     current = Chunk(

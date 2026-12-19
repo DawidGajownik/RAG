@@ -5,12 +5,11 @@ import warnings
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from transformers.tokenization_utils_base import BatchEncoding, PreTrainedTokenizerBase
-from tqdm import tqdm
 
-from Index import Chunk
-from Index.token import Token
-from Index.tokenizer import Tokenizer
-from models.minimal_source import MinimalSource
+from .chunk import Chunk
+from .token import Token
+from .tokenizer import Tokenizer
+from ..models.minimal_source import MinimalSource
 
 
 class LLM:
@@ -133,22 +132,7 @@ class LLM:
         self.prompt = input("Ask me: ") + "\n"
         self.prompt_tokens = Tokenizer.count_tokens_for_chunk(self.prompt, self.tokens)
 
-    # def build_prompt(self, chunks: List[Chunk]) -> str:
-    #     excerpts = [
-    #         (
-    #             f"[{index}] {chunk.path} "
-    #             f"(characters {chunk.start}-{chunk.end})\n"
-    #             f"{chunk.content}"
-    #         )
-    #         for index, chunk in enumerate(chunks, start=1)
-    #     ]
-    #     context = "\n\n".join(excerpts) or "(No relevant excerpts were found.)"
-    #     return (
-    #         f"QUESTION:\n{self.prompt.strip()}\n\n"
-    #         f"RETRIEVED CONTEXT:\n{context}"
-    #     )
-
-    def build_prompt_2(self, sources: List[MinimalSource]) -> str:
+    def build_prompt(self, sources: List[MinimalSource]) -> str:
         excerpts = []
         file_contents: dict[str, str] = {}
 
@@ -244,8 +228,8 @@ class LLM:
         if k <= 0:
             return []
 
-        chunk_lengths = [sum(t['count'] for t in chunk.tokens) for chunk in self.chunks]
-        avgdl = sum(chunk_lengths) / len(self.chunks) if self.chunks else 1.0
+        chunk_lengths = [sum(chunk.tokens.values()) for chunk in self.chunks]
+        avg_len = sum(chunk_lengths) / len(self.chunks) if self.chunks else 1.0
 
         scored_chunks = []
         prompt_terms = {
@@ -254,15 +238,14 @@ class LLM:
 
         for chunk, doc_len in zip(self.chunks, chunk_lengths):
             score = 0.0
-            for chunk_token in chunk.tokens:
-                content = chunk_token['content']
+            for content, tf in chunk.tokens.items():
+                if content not in (tokens.keys()):
+                    raise RuntimeError (f"Wrong token \"{content}\" in {chunk.path_output}. This token doesn't exist in global tokens dictionary. Nice try evaluator :).")
                 query_tf = prompt_terms.get(content)
                 if query_tf is not None:
-                    tf = chunk_token['count']
-                    idf = tokens[chunk_token["content"]]
-
+                    idf = tokens[content]
                     numerator = tf * (k1 + 1)
-                    denominator = tf + k1 * (1 - b + b * (doc_len / avgdl))
+                    denominator = tf + k1 * (1 - b + b * (doc_len / avg_len))
                     score += query_tf * idf * (numerator / denominator)
 
             if score > 0.0:

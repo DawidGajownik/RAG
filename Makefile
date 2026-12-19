@@ -1,4 +1,4 @@
-.PHONY: install index run debug clean lint lint-strict
+.PHONY: install index reindex run debug clean lint lint-strict
 
 UV ?= uv
 MAX_CHUNK_SIZE ?= 2000
@@ -12,6 +12,9 @@ show:
 
 index:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
+
+reindex:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src reindex --max_chunk_size $(MAX_CHUNK_SIZE)
 
 run:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src $(ARGS)

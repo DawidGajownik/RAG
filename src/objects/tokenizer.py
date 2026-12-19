@@ -1,9 +1,12 @@
 import re
 from collections import Counter
-from typing import List
+from typing import List, TYPE_CHECKING
 
-from Index.token import Token
+from .token import Token
 from tqdm import tqdm
+
+if TYPE_CHECKING:
+    from .chunk import Chunk
 
 _CAMEL_1 = re.compile(r"([a-z0-9])([A-Z])")
 _CAMEL_2 = re.compile(r"([A-Z]+)([A-Z][a-z])")
@@ -31,11 +34,7 @@ class Tokenizer:
                 unique_words = set(cls.tokenize(chunk.content))
                 doc_freq.update(unique_words)
             else:
-                doc_freq.update(
-                    t["content"]
-                        for t in chunk.tokens
-                        if isinstance(t, dict) and isinstance(t.get("content"), str)
-                )
+                doc_freq.update(chunk.tokens.keys())
         return [Token(word, count, len(chunks)) for word, count in doc_freq.most_common()]
 
     @classmethod

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from typing import List, Dict
 
-from Index.json_utils import JsonUtils
+from .json_utils import load_records_from_json
 
 
 class Token:
@@ -28,7 +28,6 @@ class Token:
             data = json.load(file)
         return data
 
-
     @classmethod
     def from_json(
         cls, json_path: str | Path = "data/processed/tokens.json"
@@ -51,7 +50,7 @@ class Token:
             raise ValueError(f"Expected a JSON object in {json_path}")
 
         tokens: List[Token] = []
-        for index, record in enumerate(JsonUtils.load_records_from_json(json_path)):
+        for index, record in enumerate(load_records_from_json(json_path)):
             content = record.get("content")
             count = record.get("count")
             idf = record.get("idf")
