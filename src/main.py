@@ -1,5 +1,6 @@
 """Core application entry point."""
 import fire
+
 from .objects import index, reindex
 from .pipeline import (
     answer,
@@ -9,7 +10,7 @@ from .pipeline import (
     search,
     search_dataset,
 )
-from .show import run_show
+from .extras import run_show, run
 
 
 def show() -> None:
@@ -37,6 +38,7 @@ def main() -> None:
             "answer_dataset": answer_dataset,
             "evaluate": evaluate,
             "show": show,
+            "api": run
         })
     except FileNotFoundError as e:
         print(e)

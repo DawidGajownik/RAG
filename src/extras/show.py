@@ -9,7 +9,7 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-from .models import StudentSearchResults
+from models import StudentSearchResults
 from .show_messages import (
     ANSWER_PATH_DEFAULT,
     ANSWER_DIRECTORY_PROMPT,
@@ -98,7 +98,7 @@ def run_show(
             return 5
 
     def run_indexing() -> None:
-        show_stage(1, "objects the repository", INDEXING_INTRO)
+        show_stage(1, "Index the repository", INDEXING_INTRO)
         max_chunk_size = 2000
         while True:
             max_chunk_size_input = ask(
@@ -123,7 +123,7 @@ def run_show(
                 continue
             break
         index(max_chunk_size)
-        show_message(INDEXING_OUTPUT_INFO, "objects ready")
+        show_message(INDEXING_OUTPUT_INFO, "index ready")
 
     def run_single_search() -> None:
         question = ask(
@@ -351,7 +351,7 @@ def run_show(
 
         begin_full_step(
             1,
-            "objects the repository",
+            "Index the repository",
             "Build/update the index from data/raw. Choose the maximum chunk size; "
             "the limit is 2000 characters.",
         )
@@ -369,8 +369,8 @@ def run_show(
             )
         index(chunk_size)
         report_full_step(
-            f'{INDEXING_OUTPUT_INFO}\n\nobjects directory: "data/processed".',
-            "objects ready",
+            f'{INDEXING_OUTPUT_INFO}\n\nIndex directory: "data/processed".',
+            "Index ready",
         )
 
         begin_full_step(
@@ -567,7 +567,7 @@ def run_show(
     )
     menu.add_column("Option", style="bold yellow", justify="right")
     menu.add_column("Stage", style="white")
-    menu.add_row("1", "objects the repository")
+    menu.add_row("1", "Index the repository")
     menu.add_row("2", "Search for a single question")
     menu.add_row("3", "Generate an answer for a single question")
     menu.add_row("4", "Process the documentation dataset - questions")
