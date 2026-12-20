@@ -28,6 +28,17 @@ def show() -> None:
 
 def main() -> None:
     """Run the application."""
+    fire.Fire({
+        "index": index,
+        "reindex": reindex,
+        "search": search,
+        "answer": answer,
+        "search_dataset": search_dataset,
+        "answer_dataset": answer_dataset,
+        "evaluate": evaluate,
+        "show": show,
+        "api": run
+    })
     try:
         fire.Fire({
             "index": index,

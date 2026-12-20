@@ -1,33 +1,156 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-  <meta charset="UTF-8">
-  <title>RAG</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #f4f4f5; display: flex; justify-content: center; padding: 40px 15px; margin: 0; }
-    .box { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    h3 { margin: 0 0 15px; }
-    #chat { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 8px; }
-    .msg { padding: 8px 12px; border-radius: 8px; white-space: pre-wrap; line-height: 1.4; }
-    .user { background: #2563eb; color: #fff; align-self: flex-end; }
-    .bot { background: #e2e8f0; color: #0f172a; align-self: flex-start; }
-    .row { display: flex; gap: 8px; }
-    input { flex: 1; padding: 10px 12px; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 15px; outline: none; }
-    input:focus { border-color: #2563eb; }
-    button { padding: 10px 16px; background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; }
-    button:hover { background: #1d4ed8; }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <h1 align="center">RAG</h1>
-    <div id="chat"></div>
-    <div class="row">
-      <input id="q" placeholder="Ask me..." onkeydown="if(event.key==='Enter') send()">
-      <button onclick="send()">Send</button>
-    </div>
-  </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG</title>
 
-  <script src="/app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f4f4f5;
+            margin: 0;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .box {
+            width: 50vw;
+            height: 100%;
+            background: #fff;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 0 0 15px;
+            flex-shrink: 0;
+        }
+
+        #chat {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .msg {
+            padding: 8px 12px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+            flex-shrink: 0;
+        }
+
+        .user {
+            background: #2563eb;
+            color: #fff;
+            align-self: flex-end;
+        }
+
+        .bot {
+            background: #e2e8f0;
+            color: #0f172a;
+            align-self: flex-start;
+        }
+
+        .think {
+            color: #888;
+            font-style: italic;
+            font-size: 0.9em;
+            border-left: 2px solid #888;
+            padding-left: 10px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid #d4d4d8;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .box {
+                width: 100vw;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="box">
+        <h1>RAG</h1>
+
+        <div id="chat"></div>
+
+        <div class="row">
+            <input
+                id="q"
+                placeholder="Ask me..."
+                onkeydown="if(event.key==='Enter') send()"
+            >
+
+            <button id="send-button" onclick="send()">
+                Send
+            </button>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
 </body>
 </html>

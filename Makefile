@@ -10,6 +10,9 @@ install:
 show:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src show
 
+api:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src api
+
 index:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
 
