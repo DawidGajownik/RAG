@@ -41,7 +41,6 @@ class Tokenizer:
     def count_tokens_for_chunk(
         cls, chunk: str, tokens: List[Token] | dict[str, Token]
     ) -> List[Token]:
-
         token_map = (
             tokens if isinstance(tokens, dict) else {t.content: t for t in tokens}
         )

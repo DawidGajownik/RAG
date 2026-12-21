@@ -19,7 +19,7 @@ class Chunk:
         self.path = path
         self.path_output = path_output
         self.start = start
-        self.content = content
+        self.content = str(self.path) + " " + content
         self.end = start + len(content)
         self.tokens = tokens if tokens is not None else {}
         self._divider_index: Optional[int] = None

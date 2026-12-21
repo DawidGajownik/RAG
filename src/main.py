@@ -10,7 +10,11 @@ from .pipeline import (
     search,
     search_dataset,
 )
-from .extras import run_show, run
+from .extras import run_show, API
+
+def rag_api() -> None:
+    api = API()
+    api.run()
 
 
 def show() -> None:
@@ -37,7 +41,7 @@ def main() -> None:
         "answer_dataset": answer_dataset,
         "evaluate": evaluate,
         "show": show,
-        "api": run
+        "api": rag_api
     })
     try:
         fire.Fire({
@@ -49,7 +53,7 @@ def main() -> None:
             "answer_dataset": answer_dataset,
             "evaluate": evaluate,
             "show": show,
-            "api": run
+            "api": rag_api
         })
     except FileNotFoundError as e:
         print(e)
