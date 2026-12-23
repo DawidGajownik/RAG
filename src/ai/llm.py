@@ -10,7 +10,7 @@ from transformers.tokenization_utils_base import BatchEncoding, PreTrainedTokeni
 from .chunk import Chunk
 from .token import Token
 from .tokenizer import Tokenizer
-from ..models.minimal_source import MinimalSource
+from ..models import MinimalSource
 
 
 class LLM:
