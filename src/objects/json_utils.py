@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, List
@@ -16,7 +17,7 @@ def write_json(content: BaseModel, output_path: str | Path) -> None:
     path.write_text(json.dumps(content.model_dump(), indent=2), encoding="utf-8")
 
 
-def chunk_to_dict(chunk: "Chunk") -> dict[str, object]:
+def __chunk_to_dict(chunk: "Chunk") -> dict[str, object]:
     """Serialize chunk metadata without embedding source text or transient state."""
     return {
         "start": chunk.start,
@@ -25,16 +26,19 @@ def chunk_to_dict(chunk: "Chunk") -> dict[str, object]:
     }
 
 
-def token_to_dict(tokens: List["Token"]) -> dict[str, float]:
+def __token_to_dict(tokens: List["Token"]) -> dict[str, float]:
     """Serialize corpus tokens as token text to IDF mappings."""
     return {token.content: token.idf for token in tokens}
 
 
-def relative_source_path(source_path: Path) -> Path:
+def __relative_source_path(source_path: Path) -> Path:
     try:
         return source_path.relative_to("data/raw")
     except ValueError:
-        return Path(source_path.name)
+        try:
+            return source_path.relative_to("data/downloaded")
+        except ValueError:
+            return Path(source_path.name)
 
 
 def save_chunks_by_file(chunks: List["Chunk"], output_directory: str) -> None:
@@ -45,7 +49,7 @@ def save_chunks_by_file(chunks: List["Chunk"], output_directory: str) -> None:
     output_dir = Path(output_directory)
     output_dir.mkdir(parents=True, exist_ok=True)
     expected_outputs = {
-        relative_source_path(source_path) for source_path in grouped_chunks
+        __relative_source_path(source_path) for source_path in grouped_chunks
     }
     files_to_save = [
         (source_path, source_chunks)
@@ -59,10 +63,11 @@ def save_chunks_by_file(chunks: List["Chunk"], output_directory: str) -> None:
         desc="Saving files",
         unit=" files",
     ):
-        relative_path = relative_source_path(source_path)
+        relative_path = __relative_source_path(source_path)
         output_path = output_dir / relative_path
+        print(source_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        records = [chunk_to_dict(chunk) for chunk in source_chunks]
+        records = [__chunk_to_dict(chunk) for chunk in source_chunks]
         with output_path.open("w", encoding="utf-8") as file:
             json.dump(records, file, ensure_ascii=False, indent=4)
 
@@ -82,7 +87,7 @@ def save_chunks_by_file(chunks: List["Chunk"], output_directory: str) -> None:
 
 
 def save_tokens_to_json(tokens: List["Token"], output_file: str) -> None:
-    records = token_to_dict(tokens)
+    records = __token_to_dict(tokens)
     with open(output_file, "w", encoding="utf-8") as file:
         json.dump(records, file, ensure_ascii=False, indent=4)
 
@@ -107,3 +112,23 @@ def load_records_from_json(input_file: str | Path) -> List[dict[str, object]]:
 
     return records
 
+def save_index_manifest(
+    chunk_size: int,
+    overlap: int,
+    link: str| None,
+    directory: Path,
+) -> None:
+    raw_dir = Path("data/raw" if not link else "data/downloaded")
+    files = {
+        file.as_posix(): hashlib.sha256(file.read_bytes()).hexdigest()
+        for file in sorted(raw_dir.rglob("*"))
+        if file.is_file()
+    }
+    index_manifest = {
+        "github": link is not None,
+        "chunk_size": chunk_size,
+        "overlap": overlap,
+        "files": files,
+    }
+    with (directory / "index_manifest.json").open("w", encoding="utf-8") as file:
+        json.dump(index_manifest, file, ensure_ascii=False, indent=4)

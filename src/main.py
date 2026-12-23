@@ -13,6 +13,7 @@ from .pipeline import (
 from .extras import run_show, API
 
 def rag_api() -> None:
+    """Runs api"""
     api = API()
     api.run()
 

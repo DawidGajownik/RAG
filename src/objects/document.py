@@ -10,10 +10,10 @@ class Document:
         self.content: Optional[str] = None
         self.lines: Optional[list[str]] = None
         self.chunks: list[Chunk] = []
-        self.set_content()
-        self.chunkize(chunk_size, overlap)
+        self.__set_content()
+        self.__chunkize(chunk_size, overlap)
 
-    def set_content(self) -> None:
+    def __set_content(self) -> None:
         try:
             with self.path.open("r", encoding="utf-8", newline="") as f:
                 self.content = f.read()
@@ -24,7 +24,7 @@ class Document:
         except OSError as error:
             raise RuntimeError(f"Cannot read {self.path}") from error
 
-    def chunkize(self, chunk_size: int, overlap: int) -> None:
+    def __chunkize(self, chunk_size: int, overlap: int) -> None:
         if not self.lines:
             return
 

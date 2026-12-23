@@ -1,10 +1,11 @@
+import json
 from pathlib import Path
 from typing import Optional, List
 
 from .json_utils import load_records_from_json
 from .token import Token
 from .tokenizer import Tokenizer
-from ..models.minimal_source import MinimalSource
+from ..models import MinimalSource
 
 
 class Chunk:
@@ -19,7 +20,7 @@ class Chunk:
         self.path = path
         self.path_output = path_output
         self.start = start
-        self.content = str(self.path) + " " + content
+        self.content = content
         self.end = start + len(content)
         self.tokens = tokens if tokens is not None else {}
         self._divider_index: Optional[int] = None
@@ -31,6 +32,19 @@ class Chunk:
             first_character_index=self.start,
             last_character_index=self.end,
         )
+
+    @classmethod
+    def source_path(cls) -> Path:
+        """Reads manifest file (json file with listed all chunked previously files with hashes"""
+        manifest_path = Path("data/processed/index_manifest.json")
+        if manifest_path.is_file():
+            with manifest_path.open("r", encoding="utf-8") as file:
+                manifest = json.load(file)
+            condition = bool(manifest.get("github"))
+            if condition:
+                return Path("data/downloaded")
+        return Path("data/raw")
+
 
 
     @classmethod
@@ -73,7 +87,7 @@ class Chunk:
                     else Path(file.name)
                 )
                 chunk = cls(
-                    path=Path("data/raw") / relative_path,
+                    path=cls.source_path() / relative_path,
                     path_output=Path("data/processed") / relative_path,
                     start=start,
                     content="",

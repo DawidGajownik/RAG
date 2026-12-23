@@ -8,7 +8,8 @@ from pydantic import BaseModel
 from starlette.responses import HTMLResponse, FileResponse, StreamingResponse
 from starlette.staticfiles import StaticFiles
 
-from ..pipeline import load_model
+from ..ai import LLM
+from ..objects import Token, Chunk, Retriever
 
 
 class Msg(BaseModel):
@@ -30,18 +31,20 @@ class API:
         self.app: FastAPI | None = None
         self.history: list[dict] = []
 
-        self.model = None
-        self.tokens = None
-        self.tokenizer = None
-        self.mod = None
+        self.model = LLM()
+        self.tokens = Token.json_to_dict()
+        self.model.get_generator()
+        self.retriever = Retriever()
 
         self.static_dir = Path(__file__).parent
 
     def initialize(self):
         """Inicjalizacja wszystkich komponentów aplikacji."""
 
-        self.model, self.tokens = load_model()
-        self.tokenizer, self.mod = self.model._get_generator()
+
+        self.model = LLM()
+        self.tokens = Token.json_to_dict()
+        self.model.get_generator()
 
         self.app = FastAPI()
 
@@ -131,24 +134,11 @@ class API:
     ) -> Generator[str, None, None]:
 
         query = query or ""
-
-        self.model.set_prompt(query)
-
-        matched_chunks = self.model.find_matches(
-            self.tokens,
-            k=5
-        )
-
-        retrieved_sources = [
-            chunk.to_minimal_source()
-            for chunk in matched_chunks
-        ]
-
+        #retrieved_sources = self.retriever.get_retrieved_sources(query, 5)
         yield from self.model.chat_answer(
+            self.retriever,
             query,
-            retrieved_sources,
-            self.tokenizer,
-            self.mod,
+            #retrieved_sources,
             self.history
         )
 

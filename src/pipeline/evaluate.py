@@ -13,17 +13,19 @@ from ..models import (
 from .cli_utils import check_required_arguments
 
 
-def minimal_search_result_from_question_id(
+def __minimal_search_result_from_question_id(
     question_id: str,
     search_dataset: StudentSearchResults,
 ) -> MinimalSearchResults | None:
+    """Returns MinimalSearchResult by given question id."""
     for sr in search_dataset.search_results:
         if question_id == sr.question_id:
             return sr
     return None
 
 
-def at_least_five_procent(source_a: MinimalSource, source_b: MinimalSource) -> bool:
+def __at_least_five_procent(source_a: MinimalSource, source_b: MinimalSource) -> bool:
+    """Check is there at least 5% characters range coverage in two given sources"""
     len_a = source_a.last_character_index - source_a.first_character_index
     len_b = source_b.last_character_index - source_b.first_character_index
     start = max(source_a.first_character_index, source_b.first_character_index)
@@ -34,18 +36,20 @@ def at_least_five_procent(source_a: MinimalSource, source_b: MinimalSource) -> b
     return coverage >= 0.05
 
 
-def source_matches(source: MinimalSource, sources: List[MinimalSource]) -> List[int]:
+def __source_matches(source: MinimalSource, sources: List[MinimalSource]) -> List[int]:
+    """Checks if the given search result matches expected search result."""
     matches = []
     for i, s in enumerate(sources):
         if source.file_path == s.file_path:
-            if at_least_five_procent(source, s):
+            if __at_least_five_procent(source, s):
                 matches.append(i)
     return matches
 
 
-def hot_or_not(
+def __hot_or_not(
         msr: MinimalSearchResults, q: AnsweredQuestion | UnansweredQuestion, k: int
         ) -> Tuple[float, float, float, float, float]:
+    """Checks if the given search results matches expected search result."""
     matched_1: set[int] = set()
     matched_3: set[int] = set()
     matched_5: set[int] = set()
@@ -53,7 +57,7 @@ def hot_or_not(
     matched: set[int] = set()
     for i, source in enumerate(msr.retrieved_sources, start=1):
         if isinstance(q, AnsweredQuestion):
-            matches = source_matches(source, q.sources)
+            matches = __source_matches(source, q.sources)
             if i == 1:
                 matched_1.update(matches)
                 matched_3.update(matches)
@@ -81,9 +85,10 @@ def hot_or_not(
 
 
 def evaluate(
-    student_search_results_path: str | None = None,
-    dataset_path: str | None = None,
+    student_search_results_path: str,
+    dataset_path: str,
 ) -> None:
+    """Runs the Recall@k evaluation"""
     if not check_required_arguments(
         "evaluate",
         {
@@ -93,7 +98,6 @@ def evaluate(
         "evaluate STUDENT_SEARCH_RESULTS_PATH DATASET_PATH",
     ):
         return
-    assert student_search_results_path is not None and dataset_path is not None
 
     search_dataset = StudentSearchResults.model_validate_json(
         Path(student_search_results_path).read_text(encoding="utf-8")
@@ -114,9 +118,9 @@ def evaluate(
         print("No questions")
         return
     for q in questions:
-        msr = minimal_search_result_from_question_id(q.question_id, search_dataset)
+        msr = __minimal_search_result_from_question_id(q.question_id, search_dataset)
         if msr is not None:
-            results = hot_or_not(msr, q, search_dataset.k)
+            results = __hot_or_not(msr, q, search_dataset.k)
             matched_1 += results[0]
             matched_3 += results[1]
             matched_5 += results[2]

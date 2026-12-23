@@ -3,6 +3,7 @@
 UV ?= uv
 MAX_CHUNK_SIZE ?= 2000
 ARGS ?=
+LINK ?=
 
 install:
 	$(UV) sync
@@ -15,6 +16,9 @@ api:
 
 index:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
+
+github:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE) --link $(LINK)
 
 reindex:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src reindex --max_chunk_size $(MAX_CHUNK_SIZE)
