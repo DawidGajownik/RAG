@@ -7,8 +7,7 @@ from sentence_transformers import SentenceTransformer, util
 from ..objects import Chunk
 
 VECTORS_PATH = 'data/processed/vectors.pt'
-MODEL_NAME = "sdadas/mmlw-retrieval-roberta-base"
-
+MODEL_NAME = "sentence-transformers/static-retrieval-mrl-en-v1"
 
 class Vector:
     def __init__(self) -> None:
