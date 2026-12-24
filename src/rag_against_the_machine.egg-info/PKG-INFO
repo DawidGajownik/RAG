@@ -9,6 +9,7 @@ Requires-Dist: asyncssh>=2.25.0
 Requires-Dist: fastapi[standard]>=0.162.5
 Requires-Dist: fire<0.8,>=0.7
 Requires-Dist: llama-cpp-python<0.4,>=0.3.38; sys_platform == "linux"
+Requires-Dist: model2vec>=0.9.0
 Requires-Dist: pydantic<3,>=2.11
 Requires-Dist: rich<15,>=14.1
 Requires-Dist: scikit-learn<2,>=1.7

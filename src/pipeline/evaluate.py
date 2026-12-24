@@ -2,7 +2,7 @@
 
 import subprocess
 from pathlib import Path
-from typing import Tuple, List
+from typing import Tuple, List, Any
 
 from utils.cli_utils import Command
 from ..models import (
@@ -132,23 +132,51 @@ def evaluate(
     print(f"Recall@{search_dataset.k}", matched/len(questions))
 
 
-def evaluate_with_moulinette(
+def evaluate_test(
     student_search_results_path: str,
     dataset_path: str,
-    k: int,
-    max_context_length: int = 2000,
-) -> None:
-    """Run the subject-provided evaluator on student search results."""
-    subprocess.run(
-        [
-            "./moulinette",
-            "evaluate_student_search_results",
+) -> tuple[Any, Any, Any, Any, float | int] | None:
+    """Runs the Recall@k evaluation"""
+    if wrong_args(
+            Command.EVALUATE,
             student_search_results_path,
             dataset_path,
-            "--k",
-            str(k),
-            "--max_context_length",
-            str(max_context_length),
-        ],
-        check=True,
+    ):
+        return
+
+    search_dataset = StudentSearchResults.model_validate_json(
+        Path(student_search_results_path).read_text(encoding="utf-8")
+    )
+    repo_dataset = RagDataset.model_validate_json(
+        Path(dataset_path).read_text(encoding="utf-8")
+    )
+    matched_1 = 0.0
+    matched_3 = 0.0
+    matched_5 = 0.0
+    matched_10 = 0.0
+    matched = 0.0
+    questions = [
+        q for q in repo_dataset.rag_questions
+        if isinstance(q, AnsweredQuestion) and q.sources and q.question_id
+    ]
+    if len(questions) < 1:
+        print("No questions")
+        return
+    for q in questions:
+        msr = __minimal_search_result_from_question_id(q.question_id, search_dataset)
+        if msr is not None:
+            results = __hot_or_not(msr, q, search_dataset.k)
+            matched_1 += results[0]
+            matched_3 += results[1]
+            matched_5 += results[2]
+            matched_10 += results[3]
+            matched += results[4]
+
+    total = len(questions)
+    return (
+        matched_1 / total if search_dataset.k >= 1 else None,
+        matched_3 / total if search_dataset.k >= 3 else None,
+        matched_5 / total if search_dataset.k >= 5 else None,
+        matched_10 / total if search_dataset.k >= 10 else None,
+        matched / total,
     )

@@ -162,7 +162,6 @@ def search_test(
     k_rrf: int = 60,
     bm25_weight: float = 10.0,
     vector_weight: float = 1.0,
-    vectors: Any | None = None
 ) -> None:
     """Testing search function, necessary to find best factors for rrf."""
     if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
@@ -173,11 +172,7 @@ def search_test(
     )
     result = StudentSearchResults(search_results=[], k=k)
 
-    for query in tqdm(
-        dataset.rag_questions,
-        desc="Searching questions",
-        unit="question",
-    ):
+    for query in dataset.rag_questions:
         search_result = retriever.search_results(
             query.question,
             k,
@@ -186,7 +181,6 @@ def search_test(
             k_rrf,
             bm25_weight,
             vector_weight,
-            vectors=vectors
         )
         result.search_results.append(search_result)
     write_json(result, Path(save_directory) / Path(dataset_path).name)
