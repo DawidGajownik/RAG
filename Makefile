@@ -1,4 +1,4 @@
-.PHONY: install index reindex run debug clean lint lint-strict
+.PHONY: install index reindex run debug clean lint show chat github
 
 UV ?= uv
 MAX_CHUNK_SIZE ?= 2000
@@ -11,17 +11,14 @@ install:
 show:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src show
 
-api:
-	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src api
+chat:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src chat
 
 index:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
 
 github:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE) --link $(LINK)
-
-reindex:
-	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src reindex --max_chunk_size $(MAX_CHUNK_SIZE)
 
 run:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src $(ARGS)
@@ -35,5 +32,5 @@ clean:
 	rm -rf build dist src/*.egg-info
 
 lint:
-	$(UV) run flake8 .
-	$(UV) run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	$(UV) run flake8 src
+	$(UV) run mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs

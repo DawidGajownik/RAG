@@ -17,7 +17,6 @@ from .show_messages import (
     CONTINUE_PROMPT,
     DATASET_ANSWER_DIRECTORY,
     DATASET_ANSWER_START,
-    DATASET_COMPLETE,
     DATASET_EVALUATION_START,
     DATASET_FILE_PROMPT,
     DATASET_SEARCH_DIRECTORY,
@@ -42,7 +41,6 @@ def run_show(
     search_dataset: Callable[..., Any],
     answer_dataset: Callable[..., Any],
     evaluate: Callable[..., Any],
-    evaluate_with_moulinette: Callable[..., Any],
 ) -> None:
     """Run the interactive pipeline menu using the supplied callbacks."""
     console = Console()
@@ -189,19 +187,6 @@ def run_show(
             evaluate(search_results_path, answered_dataset_path)
             return
 
-        search_results = StudentSearchResults.model_validate_json(
-            Path(search_results_path).read_text(encoding="utf-8")
-        )
-        _show_message(
-            "Running the Moulinette evaluator supplied with the subject.",
-            "Moulinette evaluation",
-            "cyan",
-        )
-        evaluate_with_moulinette(
-            search_results_path,
-            answered_dataset_path,
-            search_results.k,
-        )
 
     def _run_dataset_questions(
         name: str,
@@ -423,7 +408,7 @@ def run_show(
 
         _begin_full_step(
             8,
-            "Evaluate documentation - in-code evaluator",
+            "Evaluate documentation",
             "Compare documentation search results with the answered dataset "
             "using the built-in recall evaluator. Confirm or change both paths.",
         )
@@ -446,20 +431,7 @@ def run_show(
 
         _begin_full_step(
             9,
-            "Evaluate documentation - Moulinette",
-            "Run the subject-provided evaluator for the same documentation "
-            "results and answered dataset.",
-        )
-        evaluate_with_moulinette(docs_search_path, docs_answered, docs_k)
-        _report_full_step(
-            f'Moulinette evaluation finished for "{docs_search_path}" '
-            f'against "{docs_answered}". Results are shown above.',
-            "Documentation Moulinette complete",
-        )
-
-        _begin_full_step(
-            10,
-            "Evaluate code - in-code evaluator",
+            "Evaluate code",
             "Compare code search results with the answered dataset using the "
             "built-in recall evaluator. Confirm or change both paths.",
         )
@@ -475,21 +447,9 @@ def run_show(
         )
         evaluate(code_search_path, code_answered)
         _report_full_step(
-            f'In-code evaluation finished. Inputs: "{code_search_path}" and '
+            f'Evaluation finished. Inputs: "{code_search_path}" and '
             f'"{code_answered}". Results are shown above.',
             "Code evaluation complete",
-        )
-
-        _begin_full_step(
-            11,
-            "Evaluate code - Moulinette",
-            "Run the subject-provided evaluator for the same code results and "
-            "answered dataset.",
-        )
-        evaluate_with_moulinette(code_search_path, code_answered, code_k)
-        _report_full_step(
-            "The complete pipeline has finished steps 1 through 11.",
-            "Complete pipeline finished",
         )
 
     menu = Table(
@@ -506,11 +466,9 @@ def run_show(
     menu.add_row("5", "Process the documentation dataset - answers")
     menu.add_row("6", "Process the code dataset - questions")
     menu.add_row("7", "Process the code dataset - answers")
-    menu.add_row("8", "Evaluate existing documentation - in-code evaluation")
-    menu.add_row("9", "Evaluate existing documentation - Moulinette evaluation")
-    menu.add_row("10", "Evaluate existing code - in-code evaluation")
-    menu.add_row("11", "Evaluate existing code - Moulinette evaluation")
-    menu.add_row("12", "Run the complete pipeline")
+    menu.add_row("8", "Evaluate existing documentation")
+    menu.add_row("9", "Evaluate existing code")
+    menu.add_row("10", "Run the complete pipeline")
     menu.add_row("0", "Exit")
 
     console.print(
@@ -530,7 +488,7 @@ def run_show(
             "[bold cyan]Stage[/]",
             choices=[
                 "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-                "10", "11", "12",
+                "10",
             ],
             default="0",
             console=console,
@@ -556,20 +514,20 @@ def run_show(
                 _run_dataset_questions(name, unanswered_path)
             else:
                 _run_dataset_answers(name, unanswered_path)
-        elif choice in {"8", "9", "10", "11"}:
-            workflow_index = 0 if choice in {"8", "9"} else 1
+        elif choice in {"8", "9"}:
+            workflow_index = 0 if choice in {"8"} else 1
             workflow = DATASET_WORKFLOWS[workflow_index]
             name, unanswered_path, answered_path = workflow
             search_results_path = str(
                 Path(DATASET_SEARCH_DIRECTORY) / Path(unanswered_path).name
             )
-            evaluator = "moulinette" if choice in {"9", "11"} else "code"
+            evaluator = "code"
             _run_evaluation_only(
                 name,
                 search_results_path,
                 answered_path,
                 evaluator,
             )
-        elif choice == "12":
+        elif choice == "10":
             _run_full_pipeline()
         _pause()

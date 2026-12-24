@@ -1,22 +1,32 @@
+"""Language model backends and response generation."""
+
 from pathlib import Path
 from typing import Any, List, Iterator, Generator, Dict
 from threading import Thread
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
+
+from ..extras.vector import Vector
+from ..tools import Retriever
 from .prompt import PromptBuilder
 from ..models import MinimalSource
 from enum import Enum
 
+
 class Backend(Enum):
+    """Some enums to make it prettier :)"""
     TRANSFORMERS = "transformers"
     LLAMA_CPP = "llama.cpp"
 
+
 class LLM:
+    """LLM class"""
     MODEL_NAME = "Qwen/Qwen3-0.6B"
     GGUF_MODEL_REPO = "Qwen/Qwen3-0.6B-GGUF"
     GGUF_MODEL_FILE = "Qwen3-0.6B-Q8_0.gguf"
 
     def __init__(self) -> None:
+        """Initialization"""
         self.tokenizer: Any = None
         self.model: Any = None
         self._backend: Backend | None = None
@@ -95,7 +105,6 @@ class LLM:
             )
             self._backend = Backend.TRANSFORMERS
 
-
     def _answer_llama_cpp(
             self,
             messages: List[Dict]
@@ -115,7 +124,7 @@ class LLM:
     def _answer_transformers(
             self,
             messages: List[Dict[str, str]]
-    )-> str:
+    ) -> str:
         """Gives answer using transformers."""
         inputs = self.tokenizer.apply_chat_template(
             messages,
@@ -138,7 +147,7 @@ class LLM:
             )
 
         answer_ids = generated_ids[0][prompt_length:]
-        return self.tokenizer.decode(answer_ids, skip_special_tokens=True).strip()
+        return str(self.tokenizer.decode(answer_ids, skip_special_tokens=True).strip())
 
     def answer(
             self,
@@ -146,7 +155,10 @@ class LLM:
             sources: List[MinimalSource],
             messages: List[Dict] | None = None) -> str:
         """Answers the query"""
-        messages = PromptBuilder.regular(query, sources) if messages is None else messages
+        messages = PromptBuilder.regular(
+            query, sources
+        ) if messages is None else messages
+
         self.get_generator()
         if self._backend == Backend.LLAMA_CPP:
             return self._answer_llama_cpp(messages)
@@ -207,15 +219,15 @@ class LLM:
 
     def chat_answer(
             self,
-            retriever,
+            retriever: Retriever,
             prompt: str,
-            #sources: List[MinimalSource],
-            history: List[Dict]
+            history: List[Dict],
+            vector: Vector
     ) -> Generator[str, None, None]:
         """Answers the query by streaming response. Needed for chat."""
-        helping_prompt = PromptBuilder.help2(prompt, history, [])
+        helping_prompt = PromptBuilder.help2(prompt, history)
         helping_answer = self.answer("", [], helping_prompt)
-        sources = (retriever.get_retrieved_sources(helping_answer, 10))
+        sources = (retriever.get_retrieved_sources(helping_answer, 10, vector))
         messages = PromptBuilder.chat(prompt, history, sources)
         if self._backend == Backend.LLAMA_CPP:
             yield from self._chat_answer_llama_cpp(messages)

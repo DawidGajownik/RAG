@@ -8,9 +8,10 @@ This project implements a Retrieval-Augmented Generation (RAG) pipeline for a co
 
 ## Instructions
 
-Python 3.10 or newer, `uv`, and the provided `moulinette` executable are required.
+Python 3.10 or newer, and `uv`
 Run these commands from the repository root. Build the index once before running
 search or answer commands.
+You can also do 'make show' and use nice menu.
 
 ```bash
 make install
@@ -44,6 +45,17 @@ make run ARGS='evaluate --student_search_results_path data/output/search_results
 # rename it to moulinette before running the evaluation commands below.
 ./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_docs_public.json data/datasets/AnsweredQuestions/dataset_docs_public.json --k 5 --max_context_length 2000
 ./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_code_public.json data/datasets/AnsweredQuestions/dataset_code_public.json --k 5 --max_context_length 2000
+
+## Extras
+
+# Runs nice menu and let you go through whole program without copying commands :)
+make show
+
+# Runs Chat - open localhost:8088 to use it
+make chat
+
+# Adds github repo (must be public) to source files and indexes it. Now you can ask about your own code
+make github LINK=https://github.com/DawidGajownik/A-Maze-ing
 ```
 
 Available Make rules:
@@ -54,19 +66,24 @@ Available Make rules:
 - `make debug`: run it through Python's debugger.
 - `make clean`: remove caches and build artifacts.
 - `make lint`: run the required flake8 and mypy checks.
-- `make lint-strict`: run strict mypy checks.
+
+- `make show`: runs the nice menu and lets to run each command.
+- `make chat`: runs chat api with history.
+- `make github`: adding public github repo to data source and indexes it.
+
+
 
 ## System architecture
 
-The pipeline has four stages: corpus indexing, lexical retrieval, context augmentation, and answer generation. The indexer persists chunk metadata and a TF-IDF/BM25 index under `data/processed/`. Retrieval returns exact project-relative file paths and character ranges.
+The pipeline has four stages: corpus indexing, lexical retrieval, context augmentation, and answer generation. The indexer persists chunk metadata and a BM25 index under `data/processed/`. Retrieval returns exact project-relative file paths and character ranges.
 
 ## Chunking strategy
 
-Python sources will use syntax-aware function and class boundaries where possible, with fixed-size fallback chunks. Markdown and plain text will use configurable fixed-size chunks with overlap. Every chunk will be at most `--max_chunk_size` characters.
+Python sources will use syntax-aware function and class boundaries where possible, with fixed-size fallback chunks. The rest will use configurable fixed-size chunks with overlap. Every chunk will be at most `--max_chunk_size` characters.
 
 ## Retrieval method
 
-The mandatory retrieval method is lexical ranking. TF-IDF or BM25 is used to rank chunks for a query, while source paths and character offsets remain traceable to the original corpus.
+The mandatory retrieval method is lexical ranking. BM25 is used to rank chunks for a query, while source paths and character offsets remain traceable to the original corpus.
 
 ## Performance analysis
 
@@ -100,4 +117,4 @@ queries through dataset processing and final Moulinette evaluation.
 - [Pydantic documentation](https://docs.pydantic.dev/)
 - [Python Fire](https://github.com/google/python-fire)
 
-AI was used to scaffold configuration and project documentation and to assist with repetitive setup. All generated implementation and configuration should be reviewed and tested by the project author.
+AI was used especially to do boring stuff, to create functions as 'read_from_json', write some docstrings

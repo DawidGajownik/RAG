@@ -1,10 +1,12 @@
+"""Build prompts from retrieved source excerpts."""
+
 from pathlib import Path
 from typing import List, Dict
-
-from models import MinimalSource
+from ..models import MinimalSource
 
 
 def _full(sources: List[MinimalSource], prompt: str) -> str:
+    """Fills base prompt with given chunks content"""
     excerpts = []
     file_contents: dict[str, str] = {}
 
@@ -35,29 +37,16 @@ def _full(sources: List[MinimalSource], prompt: str) -> str:
         f"RETRIEVED CONTEXT:\n{context}"
     )
 
-def format_history(history: list[dict], max_turns: int = 4) -> str:
-    role_labels = {
-        "user": "User",
-        "assistant": "Assistant",
-        "bot": "Assistant",
-    }
-    lines = []
-    for msg in history:
-        label = role_labels.get(msg["role"], "User")
-        content = msg["text"].strip()
-        lines.append(f"{label}: {content}")
-    return "\n".join(lines)
-
 
 class PromptBuilder:
-
+    """Helper class to build prompts."""
     @classmethod
     def regular(
             self,
             prompt: str,
             sources: List[MinimalSource]
     ) -> list[dict[str, str]]:
-
+        """Returns prompt for project questions"""
         return [
             {
                 "role": "system",
@@ -71,7 +60,7 @@ class PromptBuilder:
                     "bracketed IDs, such as [1]. Never invent a citation."
                 ),
             },
-            {"role": "user", "content": _full(sources,prompt)},
+            {"role": "user", "content": _full(sources, prompt)},
         ]
 
     @classmethod
@@ -79,9 +68,17 @@ class PromptBuilder:
         cls,
         prompt: str,
         history: List[Dict],
-        sources: List[MinimalSource]
     ) -> List[Dict[str, str]]:
-
+        """
+        First version of prompt made to get from LLM keywords
+        based on whole conversation history instead only last prompt
+        needed to get right chunks.
+        Example:
+        Input: how to configure rag?
+        Expected output: rag configuration
+        Input: more details and also how to do it with server
+        Expected output: rag server configuration
+        """
         return [
             {
                 "role": "system",
@@ -119,44 +116,15 @@ class PromptBuilder:
                     "If the input is a conversational instruction without "
                     "a searchable topic, extract keywords describing its intent.\n\n"
 
-                    f"Conversation history:\n{history}"
-                ),
-            },
-            {
-                "role": "user",
-                "content": prompt
-            },
-        ]
-
-    @classmethod
-    def help3(
-            cls,
-            prompt: str
-    ) -> List[Dict[str,str]]:
-        return [
-            {
-                "role": "system",
-                "content": (
-                    "You are a keyword extractor, NOT a chatbot. Never answer the query.\n"
-                    "Extract ONLY concise search engine keywords for the user query.\n"
-                    "Output keywords separated by commas on a single line. No sentences, no explanations. Add synonyms\n\n"
-                    "Example 1: \n"
-                    "User: What activation formats does the fused batched MoE layer return in vLLM?"
-                    "Keywords: activation activating format formats fused batched MoE layer return vLLM\n\n"
-                    "Example 2: \n"
-                    "User: What are the default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module?"
-                    "Keywords: default value values FP8 MIN MAX vllm triton flash attention module\n\n"
-                    "Example 3: \n"
-                    "User: What value is passed for ngroups when has_groups is False in the _bmm_chunk_fwd_kernel call?"
-                    "Keywords: value ngroups has groups false bmm chunk fwd kernel\n\n"
                 ),
             },
             {
                 "role": "user",
                 "content": (
-                    f"User query: {prompt}\n"
-                    "Keywords:"
-                ),
+                    f"Conversation history:\n{history}\n\n"
+                    f"Prompt: {prompt}\n"
+                    f"Keywords:"
+                )
             },
         ]
 
@@ -165,22 +133,38 @@ class PromptBuilder:
             cls,
             prompt: str,
             history: List[Dict],
-            sources: List[MinimalSource]
     ) -> List[Dict[str, str]]:
+        """
+        Second version of prompt made to get from LLM keywords
+        based on whole conversation history instead only last prompt
+        needed to get right chunks.
+        Example:
+        Input: how to configure rag?
+        Expected output: rag configuration
+        Input: more details and also how to do it with server
+        Expected output: rag server configuration
+        """
         return [
             {
                 "role": "system",
                 "content": (
-                    "You are a keyword extractor, NOT a chatbot. Never answer the query.\n"
-                    "Extract ONLY concise search engine keywords for the latest user query.\n"
-                    "Use the conversation history to resolve references (like 'it', 'that', 'there').\n"
-                    "If the latest query is vague or asks to continue (like 'more details', 'tell me more', "
-                    "'explain', 'continue', 'więcej szczegółów'), output keywords for the main topic from the history.\n"
-                    "Output keywords separated by commas on a single line. No sentences, no explanations. Add synonyms\n\n"
+                    "You are a keyword extractor, NOT a chatbot. "
+                    "Never answer the query.\n"
+                    "Extract ONLY concise search engine keywords for "
+                    "the latest user query.\n"
+                    "Use the conversation history to resolve references "
+                    "(like 'it', 'that', 'there').\n"
+                    "If the latest query is vague or asks to continue "
+                    "(like 'more details', 'tell me more', "
+                    "'explain', 'continue', 'więcej szczegółów'), "
+                    "output keywords for the main topic from the history.\n"
+                    "Output keywords separated by commas on a single line. "
+                    "No sentences, no explanations. Add synonyms\n\n"
                     "Example 1:\n"
                     "History:\n"
                     "User: Tell me about mObywatel app.\n"
-                    "Assistant: It is a Polish government mobile app for digital documents.\n"
+                    "Assistant: It is a Polish government mobile app "
+                    "for digital documents.\n"
                     "Latest query: Does it have a student ID?\n"
                     "Keywords: mObywatel, digital student ID\n\n"
                 ),
@@ -188,12 +172,13 @@ class PromptBuilder:
             {
                 "role": "user",
                 "content": (
-                    f"History:\n{format_history(history)}\n\n"
+                    f"History:\n{history}\n\n"
                     f"Latest query: {prompt}\n"
                     "Keywords:"
                 ),
             },
         ]
+
     @classmethod
     def chat(
         cls,
@@ -201,7 +186,11 @@ class PromptBuilder:
         history: List[Dict],
         sources: List[MinimalSource]
     ) -> List[Dict[str, str]]:
-
+        """
+        Final prompt for chat api.
+        Differently from base prompt it doesn't expect using ONLY
+        given sources to get an answer. Small talk accepted.
+        """
         return [
             {
                 "role": "system",

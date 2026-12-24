@@ -1,14 +1,18 @@
 accelerate<2,>=1.10
+asyncssh>=2.25.0
 fastapi[standard]>=0.162.5
 fire<0.8,>=0.7
 pydantic<3,>=2.11
 rich<15,>=14.1
 scikit-learn<2,>=1.7
+sentence-transformers>=5.7.0
 starlette>=1.7.0
+sympy>=1.14.0
 torch<3,>=2.8
 tqdm<5,>=4.67
 transformers<5,>=4.56
 uvicorn>=0.54.0
+wcwidth>=0.9.6
 
 [:sys_platform == "linux"]
 llama-cpp-python<0.4,>=0.3.38

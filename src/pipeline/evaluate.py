@@ -1,16 +1,18 @@
+"""Evaluate retrieval results against labeled datasets."""
+
 import subprocess
 from pathlib import Path
 from typing import Tuple, List
 
+from utils.cli_utils import Command
 from ..models import (
     AnsweredQuestion,
     MinimalSearchResults,
     MinimalSource,
     RagDataset,
     StudentSearchResults,
-    UnansweredQuestion,
 )
-from .cli_utils import check_required_arguments
+from ..utils import wrong_args
 
 
 def __minimal_search_result_from_question_id(
@@ -47,7 +49,7 @@ def __source_matches(source: MinimalSource, sources: List[MinimalSource]) -> Lis
 
 
 def __hot_or_not(
-        msr: MinimalSearchResults, q: AnsweredQuestion | UnansweredQuestion, k: int
+        msr: MinimalSearchResults, q: AnsweredQuestion, k: int
         ) -> Tuple[float, float, float, float, float]:
     """Checks if the given search results matches expected search result."""
     matched_1: set[int] = set()
@@ -89,13 +91,10 @@ def evaluate(
     dataset_path: str,
 ) -> None:
     """Runs the Recall@k evaluation"""
-    if not check_required_arguments(
-        "evaluate",
-        {
-            "student_search_results_path": student_search_results_path,
-            "dataset_path": dataset_path,
-        },
-        "evaluate STUDENT_SEARCH_RESULTS_PATH DATASET_PATH",
+    if wrong_args(
+            Command.EVALUATE,
+            student_search_results_path,
+            dataset_path,
     ):
         return
 

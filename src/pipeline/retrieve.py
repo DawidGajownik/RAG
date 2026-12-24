@@ -1,13 +1,27 @@
+"""Search indexed content and generate answers."""
+
 from pathlib import Path
+
 from tqdm import tqdm
+
+from ..extras.vector import Vector
+from ..extras import Cache
 from ..ai import LLM
-from ..objects import write_json, Retriever
+from ..tools import (
+    Retriever,
+)
 from ..models import (
     RagDataset,
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
+    MinimalAnswer,
+    MinimalSearchResults
 )
-from .cli_utils import check_required_arguments
+from ..utils import (
+    write_json,
+    wrong_args,
+    Command
+)
 
 
 def search(
@@ -16,18 +30,19 @@ def search(
     output_path: str = "data/output/search_results/UnansweredQuestions/search.json",
 ) -> None:
     """Search top-k most relevant sources for given query."""
-    if not check_required_arguments(
-        "search",
-        {"query": query},
-        "search QUERY [--k K] [--output_path PATH]",
-    ):
+    if wrong_args(Command.SEARCH, query, k):
+        return
+    cache = Cache()
+    if cache.d(query, k, False, output_path):
         return
     retriever = Retriever()
-    search_result = retriever.search_results(query, k)
+    vector = Vector()
+    search_result = retriever.search_results(query, k, vector)
     result = StudentSearchResults(
         search_results=[search_result],
         k=k,
     )
+    cache.save(result)
     write_json(result, output_path)
 
 
@@ -37,11 +52,7 @@ def search_dataset(
     save_directory: str | None = None,
 ) -> None:
     """Search top-k most relevant sources for each given query."""
-    if not check_required_arguments(
-        "search_dataset",
-        {"dataset_path": dataset_path, "save_directory": save_directory},
-        "search_dataset DATASET_PATH --k K --save_directory DIRECTORY",
-    ):
+    if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
         return
     assert dataset_path is not None and save_directory is not None
     dataset = RagDataset.model_validate_json(
@@ -49,13 +60,24 @@ def search_dataset(
     )
     result = StudentSearchResults(search_results=[], k=k)
     retriever = Retriever()
+    vector = Vector()
+    cache = Cache()
     for query in tqdm(
         dataset.rag_questions,
         desc="Searching questions",
         unit="question",
     ):
-        search_result = retriever.search_results(query.question, k, query.question_id)
-        result.search_results.append(search_result)
+        query_repeated = cache.query_repeated(query.question, k, False)
+        if query_repeated:
+            result.search_results.append(
+                MinimalSearchResults.model_validate(
+                    query_repeated))
+        else:
+            search_result = retriever.search_results(
+                query.question, k, vector, query.question_id
+            )
+            result.search_results.append(search_result)
+    cache.save(result)
     write_json(result, Path(save_directory) / Path(dataset_path).name)
 
 
@@ -67,18 +89,23 @@ def answer(
     ),
 ) -> None:
     """Search top-k most relevant sources for given query and answers on it."""
-    if not check_required_arguments(
-        "answer",
-        {"query": query},
-        "answer QUERY [--k K] [--output_path PATH]",
-    ):
+    if wrong_args(Command.ANSWER, query):
         return
+    cache = Cache()
+    if cache.d(query, k, True, output_path):
+        return
+    model = LLM()
     retriever = Retriever()
-    answer_result = retriever.answer_results(query, k)
+    vector = Vector()
+    answer_result = retriever.answer_results(query, k, vector)
+    answer_result.answer = model.answer(
+        query, answer_result.retrieved_sources
+    )
     result = StudentSearchResultsAndAnswer(
         search_results=[answer_result],
         k=k,
     )
+    cache.save(result)
     write_json(result, output_path)
 
 
@@ -86,41 +113,39 @@ def answer_dataset(
     student_search_results_path: str | None = None,
     save_directory: str | None = None,
 ) -> None:
-    """Search top-k most relevant sources for each given query and answers on it."""
-    if not check_required_arguments(
-        "answer_dataset",
-        {
-            "student_search_results_path": student_search_results_path,
-            "save_directory": save_directory,
-        },
-        "answer_dataset STUDENT_SEARCH_RESULTS_PATH --save_directory DIRECTORY",
-    ):
+    """Answers on each question from search dataset."""
+    if wrong_args(Command.ANSWER_DATASET, student_search_results_path):
         return
     assert student_search_results_path is not None and save_directory is not None
     search_dataset = StudentSearchResults.model_validate_json(
         Path(student_search_results_path).read_text(encoding="utf-8")
     )
-    retriever = Retriever()
     model = LLM()
-
+    cache = Cache()
     answer_data = StudentSearchResultsAndAnswer(
         search_results=[],
         k=search_dataset.k,
     )
-
     for search_result in tqdm(
         search_dataset.search_results,
         desc="Generating answers",
         unit="question",
     ):
-        answer_data.search_results.append(
-            retriever.answer_results(
-                search_result.question,
-                answer_data.k,
-                model
-            )
+        query_repeated = cache.query_repeated(
+            search_result.question, answer_data.k, True
         )
-
+        if query_repeated:
+            answer_data.search_results.append(
+                MinimalAnswer.model_validate(query_repeated))
+        else:
+            result = MinimalAnswer(
+                **search_result.model_dump(),
+                answer=model.answer(
+                    search_result.question, search_result.retrieved_sources
+                )
+            )
+            answer_data.search_results.append(result)
+    cache.save(answer_data)
     write_json(
         answer_data,
         Path(save_directory) / Path(student_search_results_path).name,

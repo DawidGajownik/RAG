@@ -1,18 +1,19 @@
 """Core application entry point."""
 import fire
 
-from .objects import index, reindex
 from .pipeline import (
+    index,
+    reindex,
     answer,
     answer_dataset,
     evaluate,
-    evaluate_with_moulinette,
     search,
     search_dataset,
 )
 from .extras import run_show, API
 
-def rag_api() -> None:
+
+def chat() -> None:
     """Runs api"""
     api = API()
     api.run()
@@ -27,23 +28,22 @@ def show() -> None:
         search_dataset,
         answer_dataset,
         evaluate,
-        evaluate_with_moulinette,
     )
 
 
 def main() -> None:
     """Run the application."""
-    fire.Fire({
-        "index": index,
-        "reindex": reindex,
-        "search": search,
-        "answer": answer,
-        "search_dataset": search_dataset,
-        "answer_dataset": answer_dataset,
-        "evaluate": evaluate,
-        "show": show,
-        "api": rag_api
-    })
+    # fire.Fire({
+    #     "index": index,
+    #     "reindex": reindex,
+    #     "search": search,
+    #     "answer": answer,
+    #     "search_dataset": search_dataset,
+    #     "answer_dataset": answer_dataset,
+    #     "evaluate": evaluate,
+    #     "show": show,
+    #     "chat": chat
+    # })
     try:
         fire.Fire({
             "index": index,
@@ -54,7 +54,7 @@ def main() -> None:
             "answer_dataset": answer_dataset,
             "evaluate": evaluate,
             "show": show,
-            "api": rag_api
+            "chat": chat
         })
     except FileNotFoundError as e:
         print(e)

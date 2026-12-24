@@ -6,17 +6,21 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "accelerate>=1.10,<2",
+    "asyncssh>=2.25.0",
     "fastapi[standard]>=0.162.5",
     "fire>=0.7,<0.8",
     "llama-cpp-python>=0.3.38,<0.4; sys_platform == 'linux'",
     "pydantic>=2.11,<3",
     "rich>=14.1,<15",
     "scikit-learn>=1.7,<2",
+    "sentence-transformers>=5.7.0",
     "starlette>=1.7.0",
+    "sympy>=1.14.0",
     "torch>=2.8,<3",
     "tqdm>=4.67,<5",
     "transformers>=4.56,<5",
     "uvicorn>=0.54.0",
+    "wcwidth>=0.9.6",
 ]
 
 [dependency-groups]
@@ -38,7 +42,7 @@ explicit = true
 llama-cpp-python = { index = "llama-vulkan" }
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_ignores = true
 ignore_missing_imports = true

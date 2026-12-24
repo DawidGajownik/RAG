@@ -69,7 +69,7 @@ async function send() {
 
         // Przygotowanie okienek odpowiedzi
         const thinkDiv = createMessage("think");
-        const answerDiv = createMessage("bot");
+        const answerDiv = createMessage("Assistant");
 
         // Rozpoczęcie streamingu
         const resA = await fetch("/answer", {
@@ -141,7 +141,7 @@ async function send() {
 
     } catch (error) {
         console.error("Chat error:", error);
-        const errorDiv = createMessage("bot");
+        const errorDiv = createMessage("Assistant");
         appendText(errorDiv, "Wystąpił błąd: " + error.message);
 
     } finally {
