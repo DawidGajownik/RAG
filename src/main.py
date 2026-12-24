@@ -10,6 +10,7 @@ from .pipeline import (
     search,
     search_dataset,
 )
+from .pipeline.test import test
 from .extras import run_show, API
 
 
@@ -46,6 +47,7 @@ def main() -> None:
     # })
     try:
         fire.Fire({
+            "test": test,
             "index": index,
             "reindex": reindex,
             "search": search,

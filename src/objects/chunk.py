@@ -26,6 +26,8 @@ class Chunk:
         self.tokens = tokens if tokens is not None else {}
         self._divider_index: Optional[int] = None
         self.changed = False
+        self.bm25_score = 0.0
+        self.vec_score = 0.0
 
     def to_minimal_source(self) -> MinimalSource:
         """Convert the chunk to a minimal source."""

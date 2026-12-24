@@ -10,6 +10,10 @@ from ..objects import Chunk, Token
 from .tokenizer import Tokenizer
 
 
+def _key(chunk: Chunk) -> str:
+    return f"{chunk.path.as_posix()}_{chunk.start}_{chunk.end}"
+
+
 class Retriever:
     """Retrieve the most relevant chunks from the saved index."""
 
@@ -18,30 +22,37 @@ class Retriever:
         self.tokens = Tokenizer.from_json()
         self.chunks = Chunker.from_json()
         self.tokens_dict = Tokenizer.json_to_dict()
-        self.prompt = ""
         self.prompt_tokens: List[Token] = []
 
-    def __key(self, chunk: Chunk) -> str:
-        return f"{chunk.path.as_posix()}_{chunk.start}_{chunk.end}"
-
-    def rrf_fuse(
+    def _rrf_fuse(
         self,
-        bm25_chunks: List[Chunk],
-        vector_chunks: List[Chunk],
         top_k: int,
+        query: str,
+        vector: Vector,
         k: int = 60,
-        bm25_weight: float = 5.0,
+        bm25_weight: float = 9,
         vector_weight: float = 1.0,
     ) -> List[Chunk]:
+        """
+        Method combining two ways of matching chunks into one result.
+        Example:
+             - we want best 5 chunks
+             - we take best 20 chunks from bm25 matching
+             - we take best 20 chunks from vector matching
+             - for each chunk we calculate one score based on those rankings
+             - function returns 5 best scored chunks
+        """
+        bm25_chunks = self.find_matches(query, k=top_k*4)
+        vec_chunks = vector.match(self.chunks, query, top_k*4)
         scores: dict[str, float] = {}
         chunks_by_key: dict[str, Chunk] = {}
         for rank, chunk in enumerate(bm25_chunks, start=1):
-            chunk_key = self.__key(chunk)
+            chunk_key = _key(chunk)
             chunks_by_key.setdefault(chunk_key, chunk)
             scores[chunk_key] = scores.get(chunk_key, 0.0) + bm25_weight / (k + rank)
 
-        for rank, chunk in enumerate(vector_chunks, start=1):
-            chunk_key = self.__key(chunk)
+        for rank, chunk in enumerate(vec_chunks, start=1):
+            chunk_key = _key(chunk)
             chunks_by_key.setdefault(chunk_key, chunk)
             scores[chunk_key] = scores.get(chunk_key, 0.0) + vector_weight / (k + rank)
 
@@ -50,13 +61,16 @@ class Retriever:
 
     def set_prompt(self, prompt: str) -> None:
         """Sets prompt for object"""
-        self.prompt = prompt
-        self.prompt_tokens = Tokenizer.count_tokens_for_chunk(self.prompt, self.tokens)
+        self.prompt_tokens = Tokenizer.count_tokens_for_chunk(prompt, self.tokens)
 
-    def get_retrieved_sources(self, query: str, k: int, vector: Vector) -> List[MinimalSource]:
+    def get_retrieved_sources(
+            self,
+            query: str,
+            k: int,
+            vector: Vector
+    ) -> List[MinimalSource]:
         """Returns top k matching chunks for given prompt in right format"""
-        #matched_chunks = self.find_matches(query, k=k)
-        matched_chunks = vector.match(self.chunks, query, k)
+        matched_chunks = self._rrf_fuse(k, query, vector)
         return [
             c.to_minimal_source() for c in matched_chunks
         ]
@@ -67,12 +81,16 @@ class Retriever:
             k: int,
             vector: Vector,
             q_id: str | None = None,
+            k_rrf: int = 60,
+            bm25_weight: float = 9.0,
+            vector_weight: float = 1.0
     ) -> MinimalSearchResults:
         """Returns search result for given query and chunks"""
-        self.set_prompt(query)
-        bmf_chunks = self.find_matches(k=50)
-        vec_chunks = vector.match(self.chunks, query, 50)
-        matched_chunks = self.rrf_fuse(bmf_chunks, vec_chunks, k)
+        matched_chunks = self._rrf_fuse(
+            k, query, vector,
+            k=k_rrf,
+            bm25_weight=bm25_weight,
+            vector_weight=vector_weight)
         return MinimalSearchResults(
             question_id=q_id if q_id else str(uuid4()),
             question=query,
@@ -89,10 +107,7 @@ class Retriever:
             q_id: str | None = None,
     ) -> MinimalAnswer:
         """Returns answer for given query and chunks"""
-        self.set_prompt(query)
-        bmf_chunks = self.find_matches(k=50)
-        vec_chunks = vector.match(self.chunks, query, 50)
-        matched_chunks = self.rrf_fuse(bmf_chunks, vec_chunks, k)
+        matched_chunks = self._rrf_fuse(k, query, vector)
         retrieved_sources = [
             chunk.to_minimal_source() for chunk in matched_chunks
         ]
@@ -117,7 +132,6 @@ class Retriever:
         prompt_tokens = self.prompt_tokens
         if prompt:
             prompt_tokens = Tokenizer.count_tokens_for_chunk(prompt, self.tokens)
-        scored_chunks = []
         prompt_terms = {
             token.content: token.count for token in prompt_tokens
         }
@@ -136,11 +150,10 @@ class Retriever:
                     numerator = tf * (k1 + 1)
                     denominator = tf + k1 * (1 - b + b * (doc_len / avg_len))
                     score += query_tf * idf * (numerator / denominator)
-
-            if score > 0.0:
-                scored_chunks.append((score, chunk))
-
-        scored_chunks.sort(key=lambda x: x[0], reverse=True)
-        top_k_chunks = [chunk for _, chunk in scored_chunks[:k]]
-
-        return top_k_chunks
+            chunk.bm25_score = score
+        sorted_chunks = sorted(
+            [c for c in self.chunks if c.bm25_score > 0.0],
+            key=lambda c: c.bm25_score,
+            reverse=True
+        )
+        return sorted_chunks[:k]

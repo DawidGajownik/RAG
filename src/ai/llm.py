@@ -222,7 +222,7 @@ class LLM:
             retriever: Retriever,
             prompt: str,
             history: List[Dict],
-            vector: Vector
+            vector: Vector = Vector()
     ) -> Generator[str, None, None]:
         """Answers the query by streaming response. Needed for chat."""
         helping_prompt = PromptBuilder.help2(prompt, history)

@@ -256,7 +256,7 @@ class SSHChat:
                     generator = self.model.chat_answer(
                         self.retriever,
                         message,
-                        history,
+                        history
                     )
 
                     response = await self._stream_answer(

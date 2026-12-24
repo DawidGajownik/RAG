@@ -8,6 +8,9 @@ LINK ?=
 install:
 	$(UV) sync
 
+test:
+	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src test
+
 show:
 	TRITON_DEFAULT_FP_FUSION=1 $(UV) run python -m src show
 

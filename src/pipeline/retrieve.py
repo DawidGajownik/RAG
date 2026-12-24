@@ -150,3 +150,40 @@ def answer_dataset(
         answer_data,
         Path(save_directory) / Path(student_search_results_path).name,
     )
+
+
+def search_test(
+    retriever: Retriever,
+    vector: Vector,
+    dataset_path: str | None = None,
+    k: int = 5,
+    save_directory: str | None = None,
+    k_rrf: int = 60,
+    bm25_weight: float = 10.0,
+    vector_weight: float = 1.0
+) -> None:
+    """Testing search function, necessary to find best factors for rrf."""
+    if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
+        return
+    assert dataset_path is not None and save_directory is not None
+    dataset = RagDataset.model_validate_json(
+        Path(dataset_path).read_text(encoding="utf-8")
+    )
+    result = StudentSearchResults(search_results=[], k=k)
+
+    for query in tqdm(
+        dataset.rag_questions,
+        desc="Searching questions",
+        unit="question",
+    ):
+        search_result = retriever.search_results(
+            query.question,
+            k,
+            vector,
+            query.question_id,
+            k_rrf,
+            bm25_weight,
+            vector_weight
+        )
+        result.search_results.append(search_result)
+    write_json(result, Path(save_directory) / Path(dataset_path).name)

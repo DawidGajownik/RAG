@@ -9,7 +9,6 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-from models import StudentSearchResults
 from .show_messages import (
     ANSWER_PATH_DEFAULT,
     ANSWER_DIRECTORY_PROMPT,
@@ -186,7 +185,6 @@ def run_show(
             )
             evaluate(search_results_path, answered_dataset_path)
             return
-
 
     def _run_dataset_questions(
         name: str,
