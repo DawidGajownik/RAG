@@ -1,6 +1,7 @@
 """Search indexed content and generate answers."""
 
 from pathlib import Path
+from typing import Any
 
 from tqdm import tqdm
 
@@ -160,7 +161,8 @@ def search_test(
     save_directory: str | None = None,
     k_rrf: int = 60,
     bm25_weight: float = 10.0,
-    vector_weight: float = 1.0
+    vector_weight: float = 1.0,
+    vectors: Any | None = None
 ) -> None:
     """Testing search function, necessary to find best factors for rrf."""
     if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
@@ -183,7 +185,8 @@ def search_test(
             query.question_id,
             k_rrf,
             bm25_weight,
-            vector_weight
+            vector_weight,
+            vectors=vectors
         )
         result.search_results.append(search_result)
     write_json(result, Path(save_directory) / Path(dataset_path).name)

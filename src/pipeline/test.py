@@ -1,7 +1,19 @@
 from ..extras import Vector
-from ..tools import Retriever
+from ..tools import Retriever, Chunker
 from ..pipeline.evaluate import evaluate
 from ..pipeline.retrieve import search_test
+
+MODELS = [
+    "sentence-transformers/static-retrieval-mrl-en-v1",   # EN, trenowany pod retrieval
+    "minishlab/potion-retrieval-32M",                     # EN, 32.3M, trenowany pod retrieval
+    "minishlab/potion-base-32M",                          # EN, 32.3M, ogólny (z bge-base-en-v1.5)
+    "minishlab/potion-base-8M",                           # EN, 7.56M, ultralekki
+    "minishlab/potion-science-32M",                       # EN, 31.9M, teksty naukowe / techniczne
+    "minishlab/potion-code-16M-v2",                       # kod / dokumentacja techniczna (16.2M)
+    "sentence-transformers/static-similarity-mrl-multilingual-v1",  # wielojęzyczny
+    "minishlab/potion-multilingual-128M",                 # wielojęzyczny (destylacja bge-m3)
+]
+
 
 CODE_DATASET_PATH = "data/datasets/UnansweredQuestions/dataset_code_public.json"
 SAVE_PATH = "data/output/search_results/UnansweredQuestions"
@@ -25,23 +37,29 @@ def test() -> None:
 
     """Tester Function needed to check best rrf factor"""
     retriever = Retriever()
-    vector = Vector()
-    k_rrf = 60
-    k = 5
-    bm25_w = 9
-
-    print(k_rrf)
-    search_test(
-        retriever, vector,
-        CODE_DATASET_PATH, k, SAVE_PATH,
-        k_rrf, bm25_w, 1.0
-    )
-    print("code")
-    evaluate(CODE_ANSWERS, ANSWERED_CODE)
-    search_test(
-        retriever, vector,
-        DOCS_DATASET_PATH, k, SAVE_PATH,
-        k_rrf, bm25_w, 1.0
-    )
-    print("docs")
-    evaluate(DOCS_ANSWERS, ANSWERED_DOCS)
+    for model in MODELS:
+        vector = Vector(model)
+        vectors = vector.index(Chunker.from_json())
+        k_rrf = 60
+        k = 5
+        bm25_w = 1
+        #for i in range(130,150):
+        bm25_w = 5
+        print(model)
+        search_test(
+            retriever, vector,
+            CODE_DATASET_PATH, k, SAVE_PATH,
+            k_rrf, bm25_w, 1.0,
+            vectors
+        )
+        print("code")
+        print(bm25_w)
+        evaluate(CODE_ANSWERS, ANSWERED_CODE)
+        search_test(
+            retriever, vector,
+            DOCS_DATASET_PATH, k, SAVE_PATH,
+            k_rrf, bm25_w, 1.0,
+            vectors
+        )
+        print("docs")
+        evaluate(DOCS_ANSWERS, ANSWERED_DOCS)

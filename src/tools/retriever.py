@@ -1,6 +1,6 @@
 """Rank indexed chunks against query tokens."""
 
-from typing import List
+from typing import List, Any
 from uuid import uuid4
 
 from ..extras.vector import Vector
@@ -32,6 +32,7 @@ class Retriever:
         k: int = 60,
         bm25_weight: float = 9,
         vector_weight: float = 1.0,
+        vectors: Any | None = None
     ) -> List[Chunk]:
         """
         Method combining two ways of matching chunks into one result.
@@ -43,7 +44,7 @@ class Retriever:
              - function returns 5 best scored chunks
         """
         bm25_chunks = self.find_matches(query, k=top_k*4)
-        vec_chunks = vector.match(self.chunks, query, top_k*4)
+        vec_chunks = vector.match(self.chunks, query, top_k*4, vectors)
         scores: dict[str, float] = {}
         chunks_by_key: dict[str, Chunk] = {}
         for rank, chunk in enumerate(bm25_chunks, start=1):
@@ -83,14 +84,17 @@ class Retriever:
             q_id: str | None = None,
             k_rrf: int = 60,
             bm25_weight: float = 9.0,
-            vector_weight: float = 1.0
+            vector_weight: float = 1.0,
+            vectors: Any | None = None
     ) -> MinimalSearchResults:
         """Returns search result for given query and chunks"""
         matched_chunks = self._rrf_fuse(
             k, query, vector,
             k=k_rrf,
             bm25_weight=bm25_weight,
-            vector_weight=vector_weight)
+            vector_weight=vector_weight,
+            vectors=vectors
+        )
         return MinimalSearchResults(
             question_id=q_id if q_id else str(uuid4()),
             question=query,
