@@ -7,7 +7,7 @@ from sentence_transformers import SentenceTransformer, util
 from ..objects import Chunk
 
 VECTORS_PATH = 'data/processed/vectors.pt'
-MODEL_NAME = "ibm-granite/granite-embedding-small-english-r2"
+MODEL_NAME = "sentence-transformers/static-retrieval-mrl-en-v1"
 
 class Vector:
     def __init__(self) -> None:
@@ -26,8 +26,7 @@ class Vector:
             [c.content for c in chunks],
             convert_to_tensor=True,
             show_progress_bar=True,
-            normalize_embeddings=True,
-            batch_size=16
+            normalize_embeddings=True
         )
         torch.save(vectors, VECTORS_PATH)
 
