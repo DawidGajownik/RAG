@@ -3,7 +3,6 @@ from typing import List, Any
 
 import torch
 from sentence_transformers import SentenceTransformer, util
-from sentence_transformers.sentence_transformer.modules import StaticEmbedding
 
 from ..objects import Chunk
 
@@ -18,22 +17,17 @@ MODELS = [
     "minishlab/M2V_base_glove",                                     # 0.42 docs
 ]
 
-
 VECTORS_PATH = 'data/processed/vectors.pt'
-MODEL_NAME = MODELS[0]
+
+MODEL_NAME = MODELS[2]
 
 class Vector:
     def __init__(self, model = None) -> None:
-        try:
-            self.model = SentenceTransformer(model if model else MODEL_NAME)
-        except ValueError:
-            static_embedding = StaticEmbedding.from_model2vec(model if model else MODEL_NAME)
-            self.model = SentenceTransformer(modules=[static_embedding])
-        # if Path(VECTORS_PATH).is_file():
-        #     self.vectors = torch.load(VECTORS_PATH, map_location=self.model.device)
-        # else:
-        #     self.vectors = None
-        self.vectors = None
+        self.model = SentenceTransformer(model if model else MODEL_NAME)
+        if Path(VECTORS_PATH).is_file():
+            self.vectors = torch.load(VECTORS_PATH, map_location=self.model.device)
+        else:
+            self.vectors = None
 
     @classmethod
     def index(cls, chunks: List[Chunk]) -> None:
@@ -49,7 +43,7 @@ class Vector:
         torch.save(vectors, VECTORS_PATH)
 
     def index_test(self, chunks: List[Chunk]):
-        """Indexing source"""
+        """Indexing source test"""
         chunks.sort(key=lambda c: (c.path, c.content[:50]))
         vectors = self.model.encode(
             [c.content for c in chunks],

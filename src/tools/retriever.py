@@ -30,7 +30,7 @@ class Retriever:
         query: str,
         vector: Vector,
         k: int = 60,
-        bm25_weight: float = 9,
+        bm25_weight: float = 23,
         vector_weight: float = 1.0,
     ) -> List[Chunk]:
         """
@@ -81,16 +81,10 @@ class Retriever:
             k: int,
             vector: Vector,
             q_id: str | None = None,
-            k_rrf: int = 60,
-            bm25_weight: float = 9.0,
-            vector_weight: float = 1.0,
     ) -> MinimalSearchResults:
         """Returns search result for given query and chunks"""
         matched_chunks = self._rrf_fuse(
-            k, query, vector,
-            k=k_rrf,
-            bm25_weight=bm25_weight,
-            vector_weight=vector_weight)
+            k, query, vector)
         return MinimalSearchResults(
             question_id=q_id if q_id else str(uuid4()),
             question=query,

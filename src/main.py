@@ -35,6 +35,7 @@ def show() -> None:
 def main() -> None:
     """Run the application."""
     # fire.Fire({
+    #     "test": test,
     #     "index": index,
     #     "reindex": reindex,
     #     "search": search,
