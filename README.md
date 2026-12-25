@@ -4,7 +4,7 @@
 
 ## Description
 
-This project implements a Retrieval-Augmented Generation (RAG) pipeline for a codebase. It indexes text and Python sources, retrieves relevant character ranges with lexical search, and uses Qwen/Qwen3-0.6B to answer questions grounded in the retrieved context.
+This project implements a Retrieval-Augmented Generation (RAG) pipeline for a codebase. It indexes text and Python sources with BM25 algorithm and potion-code-16M-v2 LLM, retrieves relevant character ranges with hybrid search (lexical and vector) , and uses Qwen/Qwen3-0.6B to answer questions grounded in the retrieved context.
 
 ## Instructions
 
@@ -75,7 +75,7 @@ Available Make rules:
 
 ## System architecture
 
-The pipeline has four stages: corpus indexing, lexical retrieval, context augmentation, and answer generation. The indexer persists chunk metadata and a BM25 index under `data/processed/`. Retrieval returns exact project-relative file paths and character ranges.
+The pipeline has four stages: hybrid (lexical and vector) indexing, hybrid retrieval, context augmentation, and answer generation. The indexer persists chunk with BM25 index and vectors under `data/processed/`. Retrieval returns exact project-relative file paths and character ranges.
 
 ## Chunking strategy
 
@@ -83,7 +83,7 @@ Python sources will use syntax-aware function and class boundaries where possibl
 
 ## Retrieval method
 
-The mandatory retrieval method is lexical ranking. BM25 is used to rank chunks for a query, while source paths and character offsets remain traceable to the original corpus.
+BM25 with potion-code-16M-v2 LLM
 
 ## Performance analysis
 
@@ -97,7 +97,7 @@ results for 200 questions in at most 90 seconds on the target environment.
 
 ## Design decisions
 
-Qwen/Qwen3-0.6B is the default generator. Inference uses NVIDIA CUDA or AMD ROCm through PyTorch when available. On Linux systems with an AMD GPU but no ROCm-enabled PyTorch, it uses the Vulkan-enabled `llama.cpp` backend and the official Q8 GGUF of the same model; if GPU inference cannot load, it falls back to CPU. The Vulkan Python wheel is installed with the project dependencies, and the model file is downloaded from Hugging Face on first use. Pydantic models validate stage boundaries, and JSON outputs follow the subject's search and answer schemas. Paths are kept relative to the project root and are never rewritten at index time.
+Qwen/Qwen3-0.6B is answers generator. Inference uses NVIDIA CUDA or AMD ROCm through PyTorch when available. On Linux systems with an AMD GPU but no ROCm-enabled PyTorch, it uses the Vulkan-enabled `llama.cpp` backend and the official Q8 GGUF of the same model; if GPU inference cannot load, it falls back to CPU. The Vulkan Python wheel is installed with the project dependencies, and the model file is downloaded from Hugging Face on first use. Pydantic models validate stage boundaries, and JSON outputs follow the subject's search and answer schemas. Paths are kept relative to the project root and are never rewritten at index time.
 
 ## Challenges faced
 
@@ -117,4 +117,4 @@ queries through dataset processing and final Moulinette evaluation.
 - [Pydantic documentation](https://docs.pydantic.dev/)
 - [Python Fire](https://github.com/google/python-fire)
 
-AI was used especially to do boring stuff, to create functions as 'read_from_json', write some docstrings
+AI was used especially to do boring stuff, write first version of readme.MD, to create functions as 'read_from_json', write some docstrings
