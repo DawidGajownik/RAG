@@ -51,7 +51,6 @@ async function send() {
     button.disabled = true;
 
     try {
-        // Dodanie pytania do historii
         const resQ = await fetch("/question", {
             method: "POST",
             headers: {
@@ -61,17 +60,15 @@ async function send() {
         });
 
         if (!resQ.ok) {
-            throw new Error("Błąd podczas wysyłania pytania");
+            throw new Error("Error while sending the question");
         }
 
         const dataQ = await resQ.json();
         render(dataQ.messages);
 
-        // Przygotowanie okienek odpowiedzi
         const thinkDiv = createMessage("think");
         const answerDiv = createMessage("Assistant");
 
-        // Rozpoczęcie streamingu
         const resA = await fetch("/answer", {
             method: "POST",
             headers: {
@@ -81,11 +78,11 @@ async function send() {
         });
 
         if (!resA.ok) {
-            throw new Error("Błąd podczas generowania odpowiedzi");
+            throw new Error("Error while generating response");
         }
 
         if (!resA.body) {
-            throw new Error("Przeglądarka nie obsługuje streamingu");
+            throw new Error("The browser does not support streaming");
         }
 
         const reader = resA.body.getReader();
@@ -121,7 +118,6 @@ async function send() {
             }
         }
 
-        // Obsługa ostatniego fragmentu bez znaku nowej linii
         buffer += decoder.decode();
 
         if (buffer.trim()) {
@@ -142,7 +138,7 @@ async function send() {
     } catch (error) {
         console.error("Chat error:", error);
         const errorDiv = createMessage("Assistant");
-        appendText(errorDiv, "Wystąpił błąd: " + error.message);
+        appendText(errorDiv, "Error: " + error.message);
 
     } finally {
         button.disabled = false;
@@ -150,13 +146,12 @@ async function send() {
     }
 }
 
-// Pobranie historii przy uruchomieniu strony
 async function loadMessages() {
     try {
         const res = await fetch("/messages");
 
         if (!res.ok) {
-            throw new Error("Nie udało się pobrać historii");
+            throw new Error("Failed to retrieve history");
         }
 
         const data = await res.json();
