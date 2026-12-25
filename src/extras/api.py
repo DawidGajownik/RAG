@@ -153,12 +153,15 @@ class API:
     ) -> Generator[str, None, None]:
         """Method getting answer from LLM"""
         query = query or ""
-        yield from self.model.chat_answer(
-            self.retriever,
-            query,
-            self.history,
-            self.vector
-        )
+        try:
+            yield from self.model.chat_answer(
+                self.retriever,
+                query,
+                self.history,
+                self.vector
+            )
+        except RuntimeError:
+            print("Something wrong")
 
     async def _run_servers(self) -> None:
         """Run both servers concurrently."""
@@ -184,13 +187,16 @@ class API:
     def run(
         self,
         host: str = "0.0.0.0",
-        port: int = 8088,
+        port: int = 8080,
         reload: bool = False,
     ) -> None:
         """Inits and runs the server."""
 
         self.initialize(host, port, reload)
-        # asyncio.run(self._run_servers())
+        # try:
+        #     asyncio.run(self._run_servers())
+        # except Exception:
+        #     pass
 
         uvicorn.run(
             self.app,

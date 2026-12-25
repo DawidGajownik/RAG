@@ -67,7 +67,10 @@ class Vector:
             normalize_embeddings=True
         )
         matched: List[Chunk] = []
-        scores = util.cos_sim(vectored_query, self.vectors)[0]
+        try:
+            scores = util.cos_sim(vectored_query, self.vectors)[0]
+        except RuntimeError:
+            raise RuntimeError("Something wrong with matrix comparison.")
         top_scores, top_indexes = torch.topk(scores, len(chunks))[:k]
         for score, index in zip(top_scores, top_indexes):
             chunk = chunks[index]

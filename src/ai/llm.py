@@ -238,7 +238,7 @@ class LLM:
         """Answers the query by streaming response. Needed for chat."""
         helping_prompt = PromptBuilder.help2(prompt, history)
         helping_answer = self.answer("", [], helping_prompt)
-        sources = (retriever.get_retrieved_sources(helping_answer, 15, vector))
+        sources = retriever.get_retrieved_sources(helping_answer, 15, vector)
         messages = PromptBuilder.chat(prompt, history, sources)
         if self._backend == Backend.LLAMA_CPP:
             yield from self._chat_answer_llama_cpp(messages)

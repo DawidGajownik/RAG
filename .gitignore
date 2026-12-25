@@ -23,3 +23,6 @@ data/output/
 !src/**
 src/**/__pycache__/
 src/**/*.py[cod]
+
+ssh_host_key
+ssh_host_key.pub
