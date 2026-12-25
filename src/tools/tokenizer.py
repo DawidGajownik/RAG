@@ -95,7 +95,8 @@ class Tokenizer:
                     if not isinstance(content, str) or not isinstance(
                             idf, (int, float)
                     ) or isinstance(idf, bool):
-                        raise ValueError(f"Invalid token record in {json_path}")
+                        raise ValueError(
+                            f"Invalid token record in {json_path}")
                     tokens.append(Token(content, 0, idf=float(idf)))
                 return tokens
 

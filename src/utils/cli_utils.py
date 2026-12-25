@@ -32,8 +32,8 @@ class Command(Enum):
 
     ANSWER_DATASET = (
         "answer_dataset",
-        ("dataset",),
-        "answer_dataset --dataset DATASET",
+        ("student_search_results_path",),
+        "answer_dataset --student_search_results_path DATASET",
     )
 
     def __init__(
@@ -72,3 +72,12 @@ def wrong_args(
         f"Usage: {command.usage}"
     )
     return True
+
+
+def check_k(k: int | str) -> None:
+    try:
+        int(k)
+    except ValueError:
+        raise ValueError("Bro, k must be integer.")
+    if int(k) < 1 or int(k) > 50:
+        raise ValueError("Bro, k must be between 0 and 50.")

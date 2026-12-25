@@ -4,7 +4,11 @@ from pathlib import Path
 from typing import Any, List, Iterator, Generator, Dict
 from threading import Thread
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    TextIteratorStreamer
+)
 
 from ..extras.vector import Vector
 from ..tools import Retriever
@@ -36,7 +40,9 @@ class LLM:
         """Checks if AMD GPU is installed in device"""
         for vendor_file in Path("/sys/class/drm").glob("card*/device/vendor"):
             try:
-                if vendor_file.read_text(encoding="ascii").strip().lower() == "0x1002":
+                if vendor_file.read_text(
+                        encoding="ascii"
+                ).strip().lower() == "0x1002":
                     return True
             except OSError:
                 continue
@@ -147,7 +153,10 @@ class LLM:
             )
 
         answer_ids = generated_ids[0][prompt_length:]
-        return str(self.tokenizer.decode(answer_ids, skip_special_tokens=True).strip())
+        return str(
+            self.tokenizer.decode(
+                answer_ids, skip_special_tokens=True
+            ).strip())
 
     def answer(
             self,
@@ -168,7 +177,9 @@ class LLM:
             self,
             messages: List[Dict]
     ) -> Generator[str, None, None]:
-        """Gives streamed answer using transformers. Needed for chat experience."""
+        """
+        Gives streamed answer using transformers. Needed for chat experience.
+        """
         inputs = self.tokenizer.apply_chat_template(
             messages,
             add_generation_prompt=True,
@@ -227,7 +238,7 @@ class LLM:
         """Answers the query by streaming response. Needed for chat."""
         helping_prompt = PromptBuilder.help2(prompt, history)
         helping_answer = self.answer("", [], helping_prompt)
-        sources = (retriever.get_retrieved_sources(helping_answer, 10, vector))
+        sources = (retriever.get_retrieved_sources(helping_answer, 15, vector))
         messages = PromptBuilder.chat(prompt, history, sources)
         if self._backend == Backend.LLAMA_CPP:
             yield from self._chat_answer_llama_cpp(messages)

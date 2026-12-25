@@ -28,7 +28,9 @@ def index(max_chunk_size: int = 2000, link: str | None = None) -> None:
         chunks = Chunker.get_all_chunks(min(chunk_size, 2000), overlap, link)
         tokens = Tokenizer.count_each_token(chunks)
         Vector.index(chunks)
-        Chunker.set_tokens(tokens, [chunk for chunk in chunks if chunk.changed])
+        Chunker.set_tokens(
+            tokens, [chunk for chunk in chunks if chunk.changed]
+        )
         save_tokens_to_json(tokens, str(processed_dir / "tokens.json"))
         save_chunks_by_file(chunks, str(processed_dir / "chunks"))
         save_index_manifest(chunk_size, overlap, link, processed_dir)

@@ -17,11 +17,15 @@ def write_json(content: BaseModel, output_path: str | Path) -> None:
     """Write a Pydantic model to a formatted JSON file."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(content.model_dump(), indent=2), encoding="utf-8")
+    path.write_text(
+        json.dumps(content.model_dump(), indent=2), encoding="utf-8")
 
 
 def __chunk_to_dict(chunk: "Chunk") -> dict[str, object]:
-    """Serialize chunk metadata without embedding source text or transient state."""
+    """
+    Serialize chunk metadata without
+    embedding source text or transient state.
+    """
     return {
         "start": chunk.start,
         "end": chunk.end,
@@ -140,5 +144,7 @@ def save_index_manifest(
         "overlap": overlap,
         "files": files,
     }
-    with (directory / "index_manifest.json").open("w", encoding="utf-8") as file:
+    with (
+            directory / "index_manifest.json"
+    ).open("w", encoding="utf-8") as file:
         json.dump(index_manifest, file, ensure_ascii=False, indent=4)

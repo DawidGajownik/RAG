@@ -1,8 +1,6 @@
 """Evaluate retrieval results against labeled datasets."""
 
-import subprocess
-from pathlib import Path
-from typing import Tuple, List, Any
+from typing import Tuple, List
 
 from utils.cli_utils import Command
 from ..models import (
@@ -26,8 +24,14 @@ def __minimal_search_result_from_question_id(
     return None
 
 
-def __at_least_five_procent(source_a: MinimalSource, source_b: MinimalSource) -> bool:
-    """Check is there at least 5% characters range coverage in two given sources"""
+def __at_least_five_procent(
+        source_a: MinimalSource,
+        source_b: MinimalSource
+) -> bool:
+    """
+    Check is there at least 5% characters
+    range coverage in two given sources
+    """
     len_a = source_a.last_character_index - source_a.first_character_index
     len_b = source_b.last_character_index - source_b.first_character_index
     start = max(source_a.first_character_index, source_b.first_character_index)
@@ -38,7 +42,10 @@ def __at_least_five_procent(source_a: MinimalSource, source_b: MinimalSource) ->
     return coverage >= 0.05
 
 
-def __source_matches(source: MinimalSource, sources: List[MinimalSource]) -> List[int]:
+def __source_matches(
+        source: MinimalSource,
+        sources: List[MinimalSource]
+) -> List[int]:
     """Checks if the given search result matches expected search result."""
     matches = []
     for i, s in enumerate(sources):
@@ -98,12 +105,8 @@ def evaluate(
     ):
         return
 
-    search_dataset = StudentSearchResults.model_validate_json(
-        Path(student_search_results_path).read_text(encoding="utf-8")
-    )
-    repo_dataset = RagDataset.model_validate_json(
-        Path(dataset_path).read_text(encoding="utf-8")
-    )
+    search_dataset = StudentSearchResults.read(student_search_results_path)
+    repo_dataset = RagDataset.read(dataset_path)
     matched_1 = 0.0
     matched_3 = 0.0
     matched_5 = 0.0
@@ -117,7 +120,9 @@ def evaluate(
         print("No questions")
         return
     for q in questions:
-        msr = __minimal_search_result_from_question_id(q.question_id, search_dataset)
+        msr = __minimal_search_result_from_question_id(
+            q.question_id, search_dataset
+        )
         if msr is not None:
             results = __hot_or_not(msr, q, search_dataset.k)
             matched_1 += results[0]
@@ -125,31 +130,37 @@ def evaluate(
             matched_5 += results[2]
             matched_10 += results[3]
             matched += results[4]
-    print("Recall@1", matched_1/len(questions)) if search_dataset.k > 1 else None
-    print("Recall@3", matched_3/len(questions)) if search_dataset.k > 3 else None
-    print("Recall@5", matched_5/len(questions)) if search_dataset.k > 5 else None
-    print("Recall@10", matched_10/len(questions)) if search_dataset.k > 10 else None
-    print(f"Recall@{search_dataset.k}", matched/len(questions))
+    print(
+        "Recall@1", matched_1/len(questions))\
+        if search_dataset.k > 1 else None
+    print(
+        "Recall@3", matched_3/len(questions))\
+        if search_dataset.k > 3 else None
+    print(
+        "Recall@5", matched_5/len(questions)) \
+        if search_dataset.k > 5 else None
+    print(
+        "Recall@10", matched_10/len(questions)) \
+        if search_dataset.k > 10 else None
+    print(
+        f"Recall@{search_dataset.k}", matched/len(questions)
+    )
 
 
 def evaluate_test(
     student_search_results_path: str,
     dataset_path: str,
-) -> tuple[Any, Any, Any, Any, float | int] | None:
+) -> tuple[float, float, float, float, float | int]:
     """Runs the Recall@k evaluation"""
     if wrong_args(
             Command.EVALUATE,
             student_search_results_path,
             dataset_path,
     ):
-        return
+        return 0, 0, 0, 0, 0
 
-    search_dataset = StudentSearchResults.model_validate_json(
-        Path(student_search_results_path).read_text(encoding="utf-8")
-    )
-    repo_dataset = RagDataset.model_validate_json(
-        Path(dataset_path).read_text(encoding="utf-8")
-    )
+    search_dataset = StudentSearchResults.read(student_search_results_path)
+    repo_dataset = RagDataset.read(dataset_path)
     matched_1 = 0.0
     matched_3 = 0.0
     matched_5 = 0.0
@@ -161,9 +172,11 @@ def evaluate_test(
     ]
     if len(questions) < 1:
         print("No questions")
-        return
+        return 0, 0, 0, 0, 0
     for q in questions:
-        msr = __minimal_search_result_from_question_id(q.question_id, search_dataset)
+        msr = __minimal_search_result_from_question_id(
+            q.question_id, search_dataset
+        )
         if msr is not None:
             results = __hot_or_not(msr, q, search_dataset.k)
             matched_1 += results[0]
@@ -174,9 +187,9 @@ def evaluate_test(
 
     total = len(questions)
     return (
-        matched_1 / total if search_dataset.k >= 1 else None,
-        matched_3 / total if search_dataset.k >= 3 else None,
-        matched_5 / total if search_dataset.k >= 5 else None,
-        matched_10 / total if search_dataset.k >= 10 else None,
+        matched_1 / total if search_dataset.k >= 1 else 0.0,
+        matched_3 / total if search_dataset.k >= 3 else 0.0,
+        matched_5 / total if search_dataset.k >= 5 else 0.0,
+        matched_10 / total if search_dataset.k >= 10 else 0.0,
         matched / total,
     )

@@ -99,7 +99,9 @@ def run_show(
         try:
             return int(_ask(K_PROMPT, "5"))
         except ValueError:
-            _show_message("Invalid number; using k=5.", "Input notice", "yellow")
+            _show_message(
+                "Invalid number; using k=5.",
+                "Input notice", "yellow")
             return 5
 
     def _run_indexing() -> None:
@@ -250,7 +252,8 @@ def run_show(
     def _run_full_pipeline() -> None:
         """Run all eleven pipeline stages with configurable inputs."""
 
-        def _begin_full_step(number: int, title: str, description: str) -> None:
+        def _begin_full_step(
+                number: int, title: str, description: str) -> None:
             """Display a pipeline stage and wait for confirmation."""
             _show_stage(number, title, description)
             _pause()
@@ -267,7 +270,8 @@ def run_show(
         _begin_full_step(
             1,
             "Index the repository",
-            "Build/update the index from data/raw. Choose the maximum chunk size; "
+            "Build/update the index from data/raw. "
+            "Choose the maximum chunk size; "
             "the limit is 2000 characters.",
         )
         while True:
@@ -291,10 +295,13 @@ def run_show(
         _begin_full_step(
             2,
             "Search for a single question",
-            "Search the index for relevant sources. You can enter your own "
+            "Search the index for "
+            "relevant sources. You can enter your own "
             "question, result count k, and output path below.",
         )
-        question = _ask(QUESTION_PROMPT, QUESTION_DEFAULT).strip() or QUESTION_DEFAULT
+        question = _ask(
+            QUESTION_PROMPT, QUESTION_DEFAULT
+        ).strip() or QUESTION_DEFAULT
         k = _read_k()
         search_path = _read_output_path(SEARCH_PATH_DEFAULT)
         search(question, k, search_path)
@@ -306,7 +313,8 @@ def run_show(
         _begin_full_step(
             3,
             "Generate an answer for a single question",
-            "Retrieve sources and generate an answer. You may choose a different "
+            "Retrieve sources and "
+            "generate an answer. You may choose a different "
             "question, k, and answer output path.",
         )
         answer_question = _ask(QUESTION_PROMPT, question).strip() or question
@@ -318,11 +326,13 @@ def run_show(
             "Answer complete",
         )
 
-        docs_name, docs_unanswered_default, docs_answered_default = DATASET_WORKFLOWS[0]
+        (docs_name, docs_unanswered_default,
+         docs_answered_default) = DATASET_WORKFLOWS[0]
         _begin_full_step(
             4,
             "Process documentation dataset - questions",
-            "Search the unanswered documentation questions. Choose dataset path, "
+            "Search the unanswered documentation "
+            "questions. Choose dataset path, "
             "k, and output directory.",
         )
         docs_unanswered = _read_path(
@@ -345,7 +355,8 @@ def run_show(
         _begin_full_step(
             5,
             "Process documentation dataset - answers",
-            f"Generate answers for the search results in \"{docs_search_path}\". "
+            f"Generate answers for "
+            f"the search results in \"{docs_search_path}\". "
             "Choose the output directory.",
         )
         docs_answer_directory = _read_path(
@@ -361,11 +372,13 @@ def run_show(
             "Answers complete",
         )
 
-        code_name, code_unanswered_default, code_answered_default = DATASET_WORKFLOWS[1]
+        (code_name, code_unanswered_default,
+         code_answered_default) = DATASET_WORKFLOWS[1]
         _begin_full_step(
             6,
             "Process code dataset - questions",
-            "Search the unanswered code questions. Choose dataset path, k, and "
+            "Search the unanswered code "
+            "questions. Choose dataset path, k, and "
             "output directory.",
         )
         code_unanswered = _read_path(
@@ -388,7 +401,8 @@ def run_show(
         _begin_full_step(
             7,
             "Process code dataset - answers",
-            f"Generate answers for the search results in \"{code_search_path}\". "
+            f"Generate answers for the search "
+            f"results in \"{code_search_path}\". "
             "Choose the output directory.",
         )
         code_answer_directory = _read_path(
@@ -407,8 +421,10 @@ def run_show(
         _begin_full_step(
             8,
             "Evaluate documentation",
-            "Compare documentation search results with the answered dataset "
-            "using the built-in recall evaluator. Confirm or change both paths.",
+            "Compare documentation search "
+            "results with the answered dataset "
+            "using the built-in recall evaluator. "
+            "Confirm or change both paths.",
         )
         docs_search_path = _read_path(
             "Path to existing {name} search results",

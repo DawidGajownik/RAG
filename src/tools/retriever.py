@@ -49,19 +49,23 @@ class Retriever:
         for rank, chunk in enumerate(bm25_chunks, start=1):
             chunk_key = _key(chunk)
             chunks_by_key.setdefault(chunk_key, chunk)
-            scores[chunk_key] = scores.get(chunk_key, 0.0) + bm25_weight / (k + rank)
+            scores[chunk_key] = (
+                    scores.get(chunk_key, 0.0) + bm25_weight / (k + rank))
 
         for rank, chunk in enumerate(vec_chunks, start=1):
             chunk_key = _key(chunk)
             chunks_by_key.setdefault(chunk_key, chunk)
-            scores[chunk_key] = scores.get(chunk_key, 0.0) + vector_weight / (k + rank)
+            scores[chunk_key] = (
+                    scores.get(chunk_key, 0.0) + vector_weight / (k + rank))
 
-        ranked_keys = sorted(scores, key=lambda key: scores[key], reverse=True)[:top_k]
+        ranked_keys = (
+            sorted(scores, key=lambda key: scores[key], reverse=True))[:top_k]
         return [chunks_by_key[chunk_key] for chunk_key in ranked_keys]
 
     def set_prompt(self, prompt: str) -> None:
         """Sets prompt for object"""
-        self.prompt_tokens = Tokenizer.count_tokens_for_chunk(prompt, self.tokens)
+        self.prompt_tokens = (
+            Tokenizer.count_tokens_for_chunk(prompt, self.tokens))
 
     def get_retrieved_sources(
             self,
@@ -113,7 +117,11 @@ class Retriever:
         )
 
     def find_matches(
-        self, prompt: str | None = None, k: int = 5, k1: float = 1.5, b: float = 0.75
+            self,
+            prompt: str | None = None,
+            k: int = 5,
+            k1: float = 1.5,
+            b: float = 0.75
     ) -> List[Chunk]:
         """Returns top k matching chunks for given prompt"""
         if not self.chunks:
@@ -125,7 +133,8 @@ class Retriever:
         avg_len = sum(chunk_lengths) / len(self.chunks) if self.chunks else 1.0
         prompt_tokens = self.prompt_tokens
         if prompt:
-            prompt_tokens = Tokenizer.count_tokens_for_chunk(prompt, self.tokens)
+            prompt_tokens = (
+                Tokenizer.count_tokens_for_chunk(prompt, self.tokens))
         prompt_terms = {
             token.content: token.count for token in prompt_tokens
         }
@@ -136,7 +145,8 @@ class Retriever:
                 if content not in (self.tokens_dict.keys()):
                     raise RuntimeError(
                         f"Wrong token \"{content}\" in {chunk.path_output}. "
-                        f"This token doesn't exist in global tokens dictionary. "
+                        f"This token doesn't exist "
+                        f"in global tokens dictionary. "
                         f"Nice try evaluator :).")
                 query_tf = prompt_terms.get(content)
                 if query_tf is not None:

@@ -1,10 +1,10 @@
 """Search indexed content and generate answers."""
 
 from pathlib import Path
-from typing import Any
 
 from tqdm import tqdm
 
+from utils.cli_utils import check_k
 from ..extras.vector import Vector
 from ..extras import Cache
 from ..ai import LLM
@@ -28,9 +28,11 @@ from ..utils import (
 def search(
     query: str,
     k: int = 5,
-    output_path: str = "data/output/search_results/UnansweredQuestions/search.json",
+    output_path: str =
+    "data/output/search_results/UnansweredQuestions/search.json",
 ) -> None:
     """Search top-k most relevant sources for given query."""
+    check_k(k)
     if wrong_args(Command.SEARCH, query, k):
         return
     cache = Cache()
@@ -48,17 +50,15 @@ def search(
 
 
 def search_dataset(
-    dataset_path: str | None = None,
+    dataset_path: str,
     k: int = 5,
-    save_directory: str | None = None,
+    save_directory: str = "data/output/search_results/UnansweredQuestions",
 ) -> None:
     """Search top-k most relevant sources for each given query."""
+    check_k(k)
     if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
         return
-    assert dataset_path is not None and save_directory is not None
-    dataset = RagDataset.model_validate_json(
-        Path(dataset_path).read_text(encoding="utf-8")
-    )
+    dataset = RagDataset.read(dataset_path)
     result = StudentSearchResults(search_results=[], k=k)
     retriever = Retriever()
     vector = Vector()
@@ -90,6 +90,7 @@ def answer(
     ),
 ) -> None:
     """Search top-k most relevant sources for given query and answers on it."""
+    check_k(k)
     if wrong_args(Command.ANSWER, query):
         return
     cache = Cache()
@@ -112,23 +113,22 @@ def answer(
 
 def answer_dataset(
     student_search_results_path: str | None = None,
-    save_directory: str | None = None,
+    save_directory: str =
+    "data/output/search_results_and_answer/UnansweredQuestions",
 ) -> None:
     """Answers on each question from search dataset."""
     if wrong_args(Command.ANSWER_DATASET, student_search_results_path):
         return
-    assert student_search_results_path is not None and save_directory is not None
-    search_dataset = StudentSearchResults.model_validate_json(
-        Path(student_search_results_path).read_text(encoding="utf-8")
-    )
+    dataset = StudentSearchResults.read(student_search_results_path)
     model = LLM()
     cache = Cache()
     answer_data = StudentSearchResultsAndAnswer(
         search_results=[],
-        k=search_dataset.k,
+        k=dataset.k,
     )
+    assert student_search_results_path
     for search_result in tqdm(
-        search_dataset.search_results,
+        dataset.search_results,
         desc="Generating answers",
         unit="question",
     ):
@@ -158,10 +158,7 @@ def search_test(
     vector: Vector,
     dataset_path: str | None = None,
     k: int = 5,
-    save_directory: str | None = None,
-    k_rrf: int = 60,
-    bm25_weight: float = 10.0,
-    vector_weight: float = 1.0,
+    save_directory: str | None = None
 ) -> None:
     """Testing search function, necessary to find best factors for rrf."""
     if wrong_args(Command.SEARCH_DATASET, dataset_path, k):
@@ -177,10 +174,7 @@ def search_test(
             query.question,
             k,
             vector,
-            query.question_id,
-            k_rrf,
-            bm25_weight,
-            vector_weight,
+            query.question_id
         )
         result.search_results.append(search_result)
     write_json(result, Path(save_directory) / Path(dataset_path).name)

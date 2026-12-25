@@ -6,6 +6,7 @@ from typing import Generator
 import asyncssh
 from wcwidth import wcwidth
 
+from .vector import Vector
 from ..ai import LLM
 from ..tools import Retriever
 
@@ -118,11 +119,13 @@ class SSHChat:
         self,
         model: LLM,
         retriever: Retriever,
+        vector: Vector
     ) -> None:
         """Initialize the chat model, retriever, and request lock."""
         self.model = model
         self.retriever = retriever
         self.lock = asyncio.Lock()
+        self.vector = vector
 
     async def _stream_answer(
         self,
@@ -256,7 +259,8 @@ class SSHChat:
                     generator = self.model.chat_answer(
                         self.retriever,
                         message,
-                        history
+                        history,
+                        self.vector
                     )
 
                     response = await self._stream_answer(

@@ -25,7 +25,8 @@ class Token:
         """Calculate the inverse document frequency."""
         if total_chunks <= 0 or doc_freq <= 0:
             return 0.0
-        return math.log((total_chunks - doc_freq + 0.5) / (doc_freq + 0.5) + 1.0)
+        return math.log(
+            (total_chunks - doc_freq + 0.5) / (doc_freq + 0.5) + 1.0)
 
     def __repr__(self) -> str:
         """Return a developer-friendly token representation."""

@@ -151,12 +151,17 @@ def _get_paths_to_change(
 def _set_content_to_chunks_objects(
         chunks: List[Chunk]
 ) -> List[Chunk]:
-    """Reading content for all unchanged chunks, and setting it to chunk objects."""
+    """
+    Reading content for all unchanged chunks,
+    and setting it to chunk objects.
+    """
     file_contents: dict[str, str] = {}
     for chunk in chunks:
         source_path = chunk.path.as_posix()
         if source_path not in file_contents:
-            with Path(source_path).open("r", encoding="utf-8", newline="") as file:
+            with Path(source_path).open(
+                    "r", encoding="utf-8", newline=""
+            ) as file:
                 file_contents[source_path] = file.read()
         chunk.content = file_contents[source_path][chunk.start:chunk.end]
     return chunks
@@ -199,13 +204,17 @@ def _chunk_file(
 
     for line in lines:
         if len(line) <= chunk_size:
-            while not current.can_fit(line, chunk_size) and not current.is_empty:
+            while not current.can_fit(
+                    line, chunk_size
+            ) and not current.is_empty:
                 if current.has_divider():
                     rest = current.split_at_divider()
                     next_start = current.end
                     next_content = rest
                 else:
-                    cur_overlap = overlap if (overlap + len(line) < chunk_size) else 0
+                    cur_overlap = overlap if (
+                            overlap + len(line) < chunk_size
+                    ) else 0
                     next_start = max(0, current.end - cur_overlap)
                     next_content = current.get_overlap(cur_overlap)
 
@@ -292,7 +301,9 @@ class Chunker:
             unchanged_paths = set(current_hashes) - changed_paths
             chunks = _get_unchanged_chunks(previous_chunks, unchanged_paths)
             files_to_chunk = sorted(Path(path) for path in changed_paths)
-            return _chunk_changed_files(chunks, files_to_chunk, chunk_size, overlap)
+            return _chunk_changed_files(
+                chunks, files_to_chunk, chunk_size, overlap
+            )
         except json.decoder.JSONDecodeError as error:
             raise RuntimeError("Error while reading JSON.") from error
 
@@ -343,13 +354,20 @@ class Chunker:
                 tokens = record.get("tokens", {})
 
                 if not isinstance(start, int) or isinstance(start, bool):
-                    raise ValueError(f"Invalid start at record {index} in {file}")
+                    raise ValueError(
+                        f"Invalid start at record {index} in {file}"
+                    )
 
-                if not isinstance(end, int) or isinstance(end, bool) or end < start:
-                    raise ValueError(f"Invalid range at record {index} in {file}")
+                if (not isinstance(end, int) or
+                        isinstance(end, bool) or end < start):
+                    raise ValueError(
+                        f"Invalid range at record {index} in {file}"
+                    )
 
                 if not isinstance(tokens, dict):
-                    raise ValueError(f"Invalid tokens at record {index} in {file}")
+                    raise ValueError(
+                        f"Invalid tokens at record {index} in {file}"
+                    )
 
                 if any(
                         not isinstance(word, str)
@@ -357,7 +375,9 @@ class Chunker:
                         or isinstance(count, bool)
                         for word, count in tokens.items()
                 ):
-                    raise ValueError(f"Invalid token in record {index} in {file}")
+                    raise ValueError(
+                        f"Invalid token in record {index} in {file}"
+                    )
 
                 relative_path = (
                     file.relative_to(chunks_dir)

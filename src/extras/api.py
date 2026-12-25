@@ -173,6 +173,7 @@ class API:
         ssh_server = SSHChat(
             self.model,
             self.retriever,
+            self.vector
         )
 
         await asyncio.gather(
