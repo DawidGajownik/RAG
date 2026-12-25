@@ -3,7 +3,6 @@ import fire
 
 from .pipeline import (
     index,
-    reindex,
     answer,
     answer_dataset,
     evaluate,

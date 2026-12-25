@@ -1,6 +1,5 @@
 README.md
 pyproject.toml
-setup.cfg
 src/__init__.py
 src/__main__.py
 src/main.py
@@ -25,7 +24,6 @@ src/pipeline/__init__.py
 src/pipeline/evaluate.py
 src/pipeline/index.py
 src/pipeline/retrieve.py
-src/pipeline/test.py
 src/rag_against_the_machine.egg-info/PKG-INFO
 src/rag_against_the_machine.egg-info/SOURCES.txt
 src/rag_against_the_machine.egg-info/dependency_links.txt
